@@ -45,6 +45,17 @@ Status values: todo, in progress, verifying, done, failed. A task is **done** on
 | E1 Sizing | speedtest | done (DECISIONS L16) |
 | E2 Pre-registration | E3 base | done, tag `lm-prereg-frozen` |
 | E3 Data and base | E1 | done (104 reachable / 73 unreachable / 3 ambiguous) |
-| E4 Train, measure, report | E2 | in progress |
-| Results gate | E4 | todo |
-| Finish (runbook test, report_lm, PR update) | results gate | runbook written; fresh-clone test todo |
+| E4 Train, measure, report | E2 | done: results in `docs/report_lm.md` and `results/published/lm_main/`, with KL and tail layers added (DECISIONS L34–L39) |
+| Results gate | E4 | not recorded as a gate. The published report warns that the null check failed for groups `all` and `train` |
+| Finish (runbook test, report_lm, PR update) | results gate | done: runbook and fresh-clone test (`687b6e9`), `report_lm.md` published |
+
+## Final phase
+
+Remaining work before the final report. Each task has a GitHub issue with its definition of done.
+
+| Task | Owner | Depends on | Definition of done | Status |
+|---|---|---|---|---|
+| RQ1 final sweep ([#9](https://github.com/pinktownscavenger/capsplit/issues/9)) | Muhammad | M1 fix (step 1 of the issue) | `experiments/pilot_rq1.py` records H12 and D2 with a test; a frozen sweep across 3 world sizes commits its landing table under `results/published/rq1/` | todo |
+| One-command figures ([#10](https://github.com/pinktownscavenger/capsplit/issues/10)) | Munashe | — | `scripts/make_figures.sh` rebuilds every report figure in a fresh clone from `results/published/` or documented run commands, matching the committed figures | todo |
+| RQ2 dynamics and RQ3 in the Phase 1 grid worlds | unassigned | — | Not scoped yet | todo |
+| Final report covering RQ1 to RQ4 | unassigned | the rows above | Not scoped yet | todo |

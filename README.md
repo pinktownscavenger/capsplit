@@ -32,7 +32,7 @@ is known.
 
 ## Status
 
-As of 2026-11-24. The final report is not written yet.
+As of 2026-11-28. The final report is not written yet.
 
 **Done**
 
@@ -47,15 +47,20 @@ As of 2026-11-24. The final report is not written yet.
 - **Label rule decided.** H12/H39 is the primary 2×2 label and D2 is reported alongside it
   (`docs/DECISIONS.md`, F-1). RQ3 Phase 2 stays at 10 seeds, a disclosed deviation from the
   blueprint's 20 (F-2).
+- **Local language-model experiment.** Pre-registered (tag `lm-prereg-frozen`) and run on
+  Qwen2.5-0.5B, with function-space (KL) and tail layers; results in
+  [docs/report_lm.md](docs/report_lm.md). Its null check failed, as the report's warnings state.
 - **Code pre-review.** [docs/notes/code-review-metrics.md](docs/notes/code-review-metrics.md)
   found no bug that changes a reported number.
 
 **Still to do**
 
-- **RQ1 final sweep.** Only the pilot run exists ([docs/pilot-report.md](docs/pilot-report.md)).
+- **RQ1 final sweep** (Muhammad, [#9](https://github.com/pinktownscavenger/capsplit/issues/9)).
+  Only the pilot run exists ([docs/pilot-report.md](docs/pilot-report.md)).
   `experiments/pilot_rq1.py` must record the H12 label as well as D2 first (review finding M1).
 - **RQ2 training dynamics and RQ3 in the tabular grid worlds (Phase 1).** Not run.
-- **One command that regenerates every report figure** from a fresh clone.
+- **One command that regenerates every report figure** from a fresh clone (Munashe,
+  [#10](https://github.com/pinktownscavenger/capsplit/issues/10)).
 - **The final report**, covering RQ1 to RQ4.
 
 The pilot report is kept as the record of the pilot and is not updated.
