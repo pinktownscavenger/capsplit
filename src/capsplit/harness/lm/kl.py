@@ -653,6 +653,11 @@ def _sci(d: dict | None, digits: int = 3) -> str:
     return f"{md_num(d['estimate'], digits)} [{md_num(d['lo'], digits)}, {md_num(d['hi'], digits)}]"
 
 
+def figures_from_published(kl_dir: str | Path, fig_dir: str | Path) -> list[Path]:
+    """Redraw the KL figures from a published kl.json (the `res` that `build_kl_report` wrote)."""
+    return _figures(json.loads((Path(kl_dir) / "kl.json").read_text()), Path(fig_dir))
+
+
 def _figures(res: dict, fig_dir: Path) -> list[Path]:
     plt = _plt()
     if plt is None:

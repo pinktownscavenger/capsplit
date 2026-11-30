@@ -863,6 +863,12 @@ def _finite(value: Any) -> Any:
     return value
 
 
+def figures_from_analysis(analysis_dir: str | Path, fig_dir: str | Path) -> list[Path]:
+    """Redraw the figures from a published analysis.json, which keeps every observation and unit."""
+    data = _read_json(Path(analysis_dir) / "analysis.json")
+    return _figures(data["observations"], data["combinations"], int(data["group"]), int(data["budget"]), Path(fig_dir))
+
+
 def _figures(obs: Sequence[dict], per_combo: Mapping[str, dict], group: int, budget: int, fig_dir: Path) -> list[Path]:
     try:
         plt = _plt()
