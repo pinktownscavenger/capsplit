@@ -81,6 +81,40 @@ python experiments/run_pilot.py --quick    # about 2 minutes; drop --quick for e
 Raw runs go under `results/`, which is git-ignored. Outputs the docs cite are
 copied to the tracked `results/published/`.
 
+## Figures
+
+Every committed report figure can be rebuilt from committed files, with no raw runs:
+
+```bash
+pip install -e ".[deep,viz]"
+scripts/make_figures.sh              # about 1 minute; draws under results/figures/ and compares
+scripts/make_figures.sh --in-place   # overwrite the committed figures instead
+scripts/make_figures.sh --list       # the 10 figure sets and the folder each one reads
+```
+
+Each figure is drawn by the same function the report step uses, from the tables or JSON that
+step publishes (`docs/rq2/tables`, `docs/rq4`, `results/published/`). The script compares
+every rebuilt PNG with the committed one on pixels, not bytes: a figure matches when it has the
+same size and at most 0.1% of its pixels differ by more than 8 levels (`--share`, `--level`).
+It exits non-zero if any figure is missing or differs. The committed figures were drawn with
+matplotlib 3.11.2, so other versions may need a looser tolerance.
+
+Two tables can only be written from raw runs:
+
+- `docs/rq2/tables/arm_b_traces.csv`, the median rare-route trace behind `arm_b_traces.png`,
+  is published. It was written by `python experiments/rq2_time_to_cross.py report` after
+  fresh `arm-a`, `robust` and `arm-b` runs (about 28 minutes with the three arms in parallel).
+  Those runs reproduced every integer and crossing fraction in the committed RQ2 tables, with
+  floats within 2e-14 relative.
+- `docs/rq4/tables/unit_j.csv`, the per-prompt J0 and J1 behind `disagreement_examples.png`,
+  is not published yet. It must come from the original Phase 2 `results/main` (run
+  `python experiments/rq4_passk.py score` on it), because a rerun doesn't reproduce the
+  committed labels (DECISIONS RQ4-2, RQ4-5). Until then the script reports that figure as not
+  rebuilt.
+
+The run commands are in [docs/rq2-time-to-cross.md](docs/rq2-time-to-cross.md) and
+[docs/rq4-passk.md](docs/rq4-passk.md).
+
 ## Layout
 
 | Path | Contents |
@@ -100,6 +134,7 @@ copied to the tracked `results/published/`.
 | `src/capsplit/harness/` | Plug-in experiment harness: tasks, policies, trainers, backends, runner, report |
 | `configs/` | Harness experiment configs (`main.json` is the RQ3 Phase 2 run) |
 | `experiments/` | Scripts that reproduce results with fixed configurations |
+| `scripts/make_figures.sh` | Rebuild every report figure from published files and check it against the committed PNG |
 | `experiments/rq2_time_to_cross.py` | RQ2 time-to-cross runs (`arm-a`, `robust`, `arm-b`, `sampled`) and `report` |
 | `tests/` | Unit and regression tests |
 | `docs/project-plan.pdf` | Research plan: definitions, propositions and hypotheses |
