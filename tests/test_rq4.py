@@ -1,3 +1,4 @@
+import csv
 import json
 
 import numpy as np
@@ -138,7 +139,7 @@ def quick_grid_with_policies(tmp_path_factory):
 
 def test_report_writes_everything_and_keeps_srr_out(tmp_path, quick_grid):
     main(["score", "--phase2", str(quick_grid), "--phase1", str(quick_grid), "--out", str(tmp_path), "--allow-unfrozen"])
-    for name in ("tables/agreement.csv", "tables/k_large_sensitivity.csv", "tables/units.csv",
+    for name in ("tables/agreement.csv", "tables/k_large_sensitivity.csv", "tables/units.csv", "tables/unit_j.csv",
                  "figures/agreement_by_cell.png", "figures/disagreement_examples.png", "verdicts.json", "verdicts.md"):
         assert (tmp_path / name).exists(), name
     text = (tmp_path / "verdicts.md").read_text()
@@ -147,6 +148,12 @@ def test_report_writes_everything_and_keeps_srr_out(tmp_path, quick_grid):
     v = json.loads((tmp_path / "verdicts.json").read_text())
     assert v["frozen"] is False and set(v) >= {"Q1", "Q2", "Q3", "validity"}
     assert set(v["Q1"]["per_cell"]) == set(rq4_passk.CELLS)  # every cell reported, even if empty
+    # unit_j.csv carries every primary unit's per-prompt J0 and J1, so the figures redraw without raw runs.
+    units = list(csv.DictReader((tmp_path / "tables/units.csv").open()))
+    js = list(csv.DictReader((tmp_path / "tables/unit_j.csv").open()))
+    assert len(js) == sum(int(u["prompts"]) for u in units)
+    redrawn = rq4_passk.figures_from_tables(tmp_path, tmp_path / "redrawn")
+    assert sorted(p.name for p in redrawn) == ["agreement_by_cell.png", "disagreement_examples.png"]
 
 
 def test_srr_ndr_cli_writes_only_unverified_file(tmp_path, quick_grid_with_policies):
