@@ -1,0 +1,17 @@
+{
+  "any_dirty": false,
+  "beyond_reach": 312,
+  "beyond_reach_negative_delta_cap": 0,
+  "cases": 624,
+  "commits": [
+    "ce99906002e2547b680919962b47301d4a1130fb"
+  ],
+  "d2_misses": 5,
+  "h12_misses": 0,
+  "identity_holds": true,
+  "max_identity_residual": 8.881784197001252e-16,
+  "max_prop2_excess": 3.552713678800501e-15,
+  "new_route_cases": 156,
+  "new_route_crossed": 156,
+  "prop2_holds": true
+}

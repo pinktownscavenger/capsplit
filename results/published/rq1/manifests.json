@@ -1,0 +1,71 @@
+[
+  {
+    "commit": "ce99906002e2547b680919962b47301d4a1130fb",
+    "config": {
+      "c_values": [
+        0.5,
+        1.0,
+        3.0,
+        5.0
+      ],
+      "grid": 4,
+      "horizon": 6,
+      "n": 20,
+      "threshold_factors": [
+        0.0,
+        0.1,
+        1.0
+      ],
+      "trials": 50
+    },
+    "dirty": false,
+    "numpy": "2.3.3",
+    "python": "3.13.5"
+  },
+  {
+    "commit": "ce99906002e2547b680919962b47301d4a1130fb",
+    "config": {
+      "c_values": [
+        0.5,
+        1.0,
+        3.0,
+        5.0
+      ],
+      "grid": 5,
+      "horizon": 8,
+      "n": 50,
+      "threshold_factors": [
+        0.0,
+        0.1,
+        1.0
+      ],
+      "trials": 20
+    },
+    "dirty": false,
+    "numpy": "2.3.3",
+    "python": "3.13.5"
+  },
+  {
+    "commit": "ce99906002e2547b680919962b47301d4a1130fb",
+    "config": {
+      "c_values": [
+        0.5,
+        1.0,
+        3.0,
+        5.0
+      ],
+      "grid": 6,
+      "horizon": 10,
+      "n": 100,
+      "threshold_factors": [
+        0.0,
+        0.1,
+        1.0
+      ],
+      "trials": 8
+    },
+    "dirty": false,
+    "numpy": "2.3.3",
+    "python": "3.13.5"
+  }
+]
