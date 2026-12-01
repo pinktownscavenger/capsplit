@@ -696,7 +696,7 @@
               4
             ]
           ],
-          "q0_rare": 2.3e-05
+          "q0_rare": 6.9e-05
         },
         {
           "common": [
@@ -775,7 +775,7 @@
               4
             ]
           ],
-          "q0_rare": 0.00023
+          "q0_rare": 0.00069
         },
         {
           "common": [
@@ -854,7 +854,7 @@
               4
             ]
           ],
-          "q0_rare": 2.3e-05
+          "q0_rare": 6.9e-05
         },
         {
           "common": [
@@ -933,7 +933,7 @@
               4
             ]
           ],
-          "q0_rare": 0.00023
+          "q0_rare": 0.00069
         },
         {
           "common": [
@@ -1012,7 +1012,7 @@
               4
             ]
           ],
-          "q0_rare": 2.3e-05
+          "q0_rare": 6.9e-05
         },
         {
           "common": [
@@ -1091,7 +1091,7 @@
               4
             ]
           ],
-          "q0_rare": 0.00023
+          "q0_rare": 0.00069
         }
       ],
       "q0_common": 0.2,
@@ -1113,7 +1113,7 @@
       "trainer": "rloo",
       "params": {
         "group": 32,
-        "lr": 0.1,
+        "lr": 0.03,
         "log_routes": true
       }
     },
@@ -1122,7 +1122,7 @@
       "trainer": "rl_entropy",
       "params": {
         "group": 32,
-        "lr": 0.1,
+        "lr": 0.03,
         "log_routes": true,
         "entropy_coef": 0.01,
         "entropy_until": 200
@@ -1133,7 +1133,7 @@
       "trainer": "rl_entropy",
       "params": {
         "group": 32,
-        "lr": 0.1,
+        "lr": 0.03,
         "log_routes": true,
         "entropy_coef": 0.1,
         "entropy_until": 200
@@ -1145,12 +1145,12 @@
       "params": {
         "sft_fraction": 0.5,
         "sft": {
-          "lr": 0.1,
+          "lr": 0.03,
           "only_tags": null
         },
         "rl": {
           "group": 32,
-          "lr": 0.1,
+          "lr": 0.03,
           "log_routes": true
         },
         "rl_type": "rloo"

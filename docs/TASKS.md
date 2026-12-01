@@ -57,5 +57,5 @@ Remaining work before the final report. Each task has a GitHub issue with its de
 |---|---|---|---|---|
 | RQ1 final sweep ([#9](https://github.com/pinktownscavenger/capsplit/issues/9)) | Muhammad | M1 fix (step 1 of the issue) | `experiments/pilot_rq1.py` records H12 and D2 with a test; a frozen sweep across 3 world sizes commits its landing table under `results/published/rq1/` | in progress: M1 fix merged ([#11](https://github.com/pinktownscavenger/capsplit/pull/11)); b_param test, frozen sweep and landing table todo |
 | One-command figures ([#10](https://github.com/pinktownscavenger/capsplit/issues/10)) | Munashe | — | `scripts/make_figures.sh` rebuilds every report figure in a fresh clone from `results/published/` or documented run commands, matching the committed figures | todo |
-| RQ2 dynamics and RQ3 in the Phase 1 grid worlds | unassigned | — | Not scoped yet | todo |
+| RQ3 in the Phase 1 grid worlds (one size, no Q-learning; RQ2 dynamics from the `rloo` arm) | Bilal | — | Design `docs/rq3-phase1-design.md`; frozen pre-registration; 100 runs; P1–P4 verdicts re-derived independently; `docs/rq3-phase1.md` | in progress: built and pilot done, pre-registration written; freeze tag and main run todo |
 | Final report covering RQ1 to RQ4 | unassigned | the rows above | Not scoped yet | todo |

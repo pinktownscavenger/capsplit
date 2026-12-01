@@ -278,7 +278,7 @@ def test_config_prompts_and_demos():
     routes = data["base"]["params"]["routes"]
     for v, r in zip(variants, routes):
         assert v["demos"] == [r["rare"]]
-    assert [r["q0_rare"] for r in routes] == [2.3e-5, 2.3e-4] * 3
+    assert [r["q0_rare"] for r in routes] == [6.9e-5, 6.9e-4] * 3
 
 
 def test_entropy_and_teacher_switch_off_at_200():

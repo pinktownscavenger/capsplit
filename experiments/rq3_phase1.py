@@ -44,10 +44,11 @@ LAYOUTS = {
 }
 OVERLAP = {"D0": 0, "D2": 2, "D4": 4}
 
-Q0_RARE = {"unseen": 2.3e-5, "seen": 2.3e-4}
+# Design §5.2 targets were 2.3e-5 / 2.3e-4; the pilot rule (design §5.3) raised both x3 (RQ3P1-2).
+Q0_RARE = {"unseen": 6.9e-5, "seen": 6.9e-4}
 Q0_COMMON = 0.2
 SIGMA = 0.5
-LR = 0.1  # placeholder until the Task 7 pilot picks it
+LR = 0.03  # chosen in the pilot (RQ3P1-1)
 BUDGET = 400
 GROUP = 32
 ACTIVE_UNTIL = 200  # interventions run in updates 1..200, plain RLOO after
