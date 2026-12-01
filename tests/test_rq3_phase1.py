@@ -148,3 +148,105 @@ def test_entropy_until_switches_off_midway():
     a = params_after("rl_entropy", entropy_coef=0.1, entropy_until=3)
     assert not torch.equal(a, params_after("rloo"))
     assert not torch.equal(a, params_after("rl_entropy", entropy_coef=0.1))
+
+
+# ---------------------------------------------------------------- Task 4: per-route sample counts
+
+import hashlib  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from capsplit.harness.interfaces import Rollout  # noqa: E402
+from capsplit.harness.trainers.rl import SampleLog  # noqa: E402
+
+D0_COMMON = LAYOUTS["D0"][1]
+
+
+def route_key(route) -> str:
+    return ">".join(f"{r},{c}" for r, c in route)
+
+
+def d0_rollout() -> tuple:
+    """5 episodes on prompt 0: 2 common, 1 rare, 2 failures (a bump at the start)."""
+    task = GridTask(n=5, H=8, variants=[variant("D0")])
+    common, rare = _route_actions(D0_COMMON), _route_actions(D0_RARE)
+    fail = (0,) * 8  # up from (0, 0) bumps the edge every step
+    actions = [common, rare, fail, common, fail]
+    rollout = Rollout(
+        prompt_ids=[0] * 5, actions=actions, log_prob=torch.zeros(5), entropy=torch.zeros(5), n_forced=[0] * 5
+    )
+    rewards = torch.tensor([1.0 if task.verify(0, a) else 0.0 for a in actions])
+    solutions = [task.solution_of(0, a) for a in actions]
+    return rollout, rewards, solutions
+
+
+def test_route_counts_match_hand_count():
+    rollout, rewards, solutions = d0_rollout()
+    assert rewards.tolist() == [1.0, 1.0, 0.0, 1.0, 0.0]
+    log = SampleLog([0], [1, 2])
+    log.record(1, rollout, rewards, solutions=solutions)
+    counts = log.to_dict()["prompts"]["0"]["route_samples_by_checkpoint"]
+    assert counts == {route_key(D0_COMMON): {"1": 2, "2": 2}, route_key(D0_RARE): {"1": 1, "2": 1}}
+
+
+def test_no_route_key_by_default():
+    rollout, rewards, _ = d0_rollout()
+    log = SampleLog([0], [1])
+    log.record(1, rollout, rewards)
+    assert "route_samples_by_checkpoint" not in log.to_dict()["prompts"]["0"]
+
+
+def test_merge_offsets_route_counts():
+    rollout, rewards, solutions = d0_rollout()
+    first, later = SampleLog([0], [2, 5]), SampleLog([0], [1, 3])
+    later.record(1, rollout, rewards, solutions=solutions)
+    first.merge(later, offset=2)
+    counts = first.to_dict()["prompts"]["0"]["route_samples_by_checkpoint"]
+    assert counts[route_key(D0_RARE)] == {"2": 0, "5": 1}
+
+
+def test_rloo_log_routes_records_counts():
+    task, base = make("D0", 2.3e-4)
+    policy, _ = base.build(task, seed=0)
+    trainer = TRAINERS.create("rloo", group=4, lr=0.1, log_routes=True)
+    trainer.train(policy, task, 3, 0, [0], [3], lambda *args, **kwargs: None)
+    entry = trainer.training_log()["prompts"]["0"]
+    assert sum(v["3"] for v in entry["route_samples_by_checkpoint"].values()) == entry["correct_by_checkpoint"]["3"]
+
+
+def test_rloo_log_routes_off_by_default():
+    task, base = make("D0", 2.3e-4)
+    policy, _ = base.build(task, seed=0)
+    trainer = TRAINERS.create("rloo", group=4, lr=0.1)
+    trainer.train(policy, task, 2, 0, [0], [2], lambda *args, **kwargs: None)
+    assert "route_samples_by_checkpoint" not in trainer.training_log()["prompts"]["0"]
+
+
+# sha256 of every seed file `configs/grid_example.json` wrote at commit 5fdbac8 (before any RQ3
+# Phase 1 code change), with this repo's .venv. Metrics and training logs must stay identical.
+GRID_EXAMPLE_HASHES = {
+    "grid_example/1b26751f7214/seed-0.metrics.json": "b5a5d0690d4988fbeabc39433c38435b0e92cf64b26aa0199f521974a18e3db3",
+    "grid_example/1b26751f7214/seed-1.metrics.json": "b6c9bffaba3a22a60b27c3195126a3c4c014bec2be36a1db128912914b724625",
+    "grid_example/1b26751f7214/seed-2.metrics.json": "83304a2e72e1bd2c9bd11931cabafe524afb8f2eb70f846375db974f125daaf9",
+    "grid_example/2bdac1c67ab4/seed-0.metrics.json": "19331587865e4a62e19f8fb45871a1848d2769db93028dfa07a137cf6d766cfb",
+    "grid_example/2bdac1c67ab4/seed-0.training.json": "e14b179f83adb89885d04343d5c780efcc14cd3a22ebadd1cf00baac2c85711f",
+    "grid_example/2bdac1c67ab4/seed-1.metrics.json": "c3a3148672f6bcd84549a6d1728d9b3dc5c4538cbe494b3745f300d35e6498d0",
+    "grid_example/2bdac1c67ab4/seed-1.training.json": "6fc02658bd6bcb469c77c1a15929824081f8eb38c123d631748612831d6a72fe",
+    "grid_example/2bdac1c67ab4/seed-2.metrics.json": "e8c126914765ce938973b249e746fcf7e72e4f8ab78745851f410e3c27d9903e",
+    "grid_example/2bdac1c67ab4/seed-2.training.json": "20a356c8a488c20fd62e6f55c39fbfdaa4f31736fb0d4e739243090af5caaf83",
+    "grid_example/6d8cca421e14/seed-0.metrics.json": "34e6ec868c55e78c42d56700121bfcb16df338ef1ea70f7787c15317255ec99e",
+    "grid_example/6d8cca421e14/seed-1.metrics.json": "bda70832ac4fdba1672b6e14f776c2850e6a588a1991f1ebb3d38f762f40f674",
+    "grid_example/6d8cca421e14/seed-2.metrics.json": "a1d0f5f94fb38a85076a6b38e1aeea23e906da10e98b41466fe7abc5782d322a",
+}
+
+
+@pytest.mark.slow
+def test_grid_example_outputs_unchanged(tmp_path):
+    from capsplit.harness.runner import run_experiment
+
+    root = Path(__file__).resolve().parents[1]
+    run_experiment(str(root / "configs" / "grid_example.json"), out_root=str(tmp_path))
+    got = {
+        str(p.relative_to(tmp_path)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in tmp_path.rglob("seed-*.json")
+    }
+    assert got == GRID_EXAMPLE_HASHES

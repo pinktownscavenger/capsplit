@@ -53,6 +53,7 @@ __all__ = [
     "episode_rewards",
     "group_advantages",
     "rl_loss",
+    "route_key",
     "select_prompts",
 ]
 
@@ -71,7 +72,9 @@ class SampleLog:
                                                    # correct (un-hinted) episode
              "correct_by_checkpoint": {"<c>": int},# correct sampled episodes in updates 1..c
              "episodes_sampled": int,
-             "tokens_sampled": int}},              # generated actions; forced hint tokens excluded
+             "tokens_sampled": int,                # generated actions; forced hint tokens excluded
+             "route_samples_by_checkpoint":        # only when `record` got `solutions`
+                 {"<route key>": {"<c>": int}}}},  # correct episodes per route in updates 1..c
          "totals": {"episodes_sampled", "tokens_sampled", "correct_by_checkpoint"}}
 
     With `hints=True` (the hint arm) each prompt and the totals also carry
@@ -94,6 +97,9 @@ class SampleLog:
         self._correct: dict[int, dict[int, int]] = {}
         self._hinted_correct: dict[int, dict[int, int]] = {}
         self._episodes_by_update: dict[int, dict[int, int]] = {}
+        # prompt -> {route key: {update: correct episodes on that route}}; only with `solutions`.
+        self._routes: dict[int, dict[str, dict[int, int]]] = {}
+        self.has_routes = False
         for pid in prompt_ids:
             self._ensure(int(pid))
 
@@ -106,12 +112,34 @@ class SampleLog:
         self._correct[pid] = {}
         self._hinted_correct[pid] = {}
         self._episodes_by_update[pid] = {}
+        self._routes[pid] = {}
 
-    def record(self, update: int, rollout: Rollout, rewards: Sequence[float] | torch.Tensor, hinted: bool = False) -> None:
-        """Add the episodes of `rollout` (with their 0/1 `rewards`) sampled in update `update`."""
+    def record(
+        self,
+        update: int,
+        rollout: Rollout,
+        rewards: Sequence[float] | torch.Tensor,
+        hinted: bool = False,
+        solutions: Sequence[Any] | None = None,
+    ) -> None:
+        """Add the episodes of `rollout` (with their 0/1 `rewards`) sampled in update `update`.
+
+        `solutions` (optional, one per episode): the solution of each episode (a route as a
+        tuple of cells, or None if incorrect). When given, correct episodes are also counted per
+        route, and `to_dict` adds "route_samples_by_checkpoint".
+        """
         values = rewards.reshape(-1).tolist() if isinstance(rewards, torch.Tensor) else list(rewards)
         if len(values) != len(rollout.actions):
             raise ValueError(f"{len(values)} rewards for {len(rollout.actions)} episodes")
+        if solutions is not None:
+            if len(solutions) != len(values):
+                raise ValueError(f"{len(solutions)} solutions for {len(values)} episodes")
+            self.has_routes = True
+            for pid, solution, reward in zip(rollout.prompt_ids, solutions, values):
+                self._ensure(int(pid))
+                if reward > 0 and solution is not None:
+                    counts = self._routes[int(pid)].setdefault(route_key(solution), {})
+                    counts[int(update)] = counts.get(int(update), 0) + 1
         self.updates = max(self.updates, int(update))
         for pid, actions, forced, reward in zip(rollout.prompt_ids, rollout.actions, rollout.n_forced, values):
             pid = int(pid)
@@ -131,6 +159,7 @@ class SampleLog:
     def merge(self, other: SampleLog, offset: int) -> None:
         """Add `other`'s records with its update numbers shifted by `offset` (a later phase)."""
         self.hints = self.hints or other.hints
+        self.has_routes = self.has_routes or other.has_routes
         self.updates = max(self.updates, other.updates + offset)
         for pid in other.prompt_ids:
             self._ensure(pid)
@@ -150,6 +179,10 @@ class SampleLog:
             for mine_c, theirs_c in pairs:
                 for update, count in theirs_c[pid].items():
                     mine_c[pid][update + offset] = mine_c[pid].get(update + offset, 0) + count
+            for key, by_update in other._routes[pid].items():
+                mine_r = self._routes[pid].setdefault(key, {})
+                for update, count in by_update.items():
+                    mine_r[update + offset] = mine_r.get(update + offset, 0) + count
 
     def _cumulative(self, *counts: Mapping[int, int]) -> dict[str, int]:
         return {str(c): sum(n for part in counts for u, n in part.items() if u <= c) for c in self.checkpoints}
@@ -168,6 +201,10 @@ class SampleLog:
                 entry["first_hinted_success_update"] = self._first_hinted[pid]
                 entry["hinted_episodes_sampled"] = self._hinted_episodes[pid]
                 entry["hinted_correct_by_checkpoint"] = self._cumulative(self._hinted_correct[pid])
+            if self.has_routes:
+                entry["route_samples_by_checkpoint"] = {
+                    key: self._cumulative(counts) for key, counts in sorted(self._routes[pid].items())
+                }
             prompts[str(pid)] = entry
 
         def total(field: str) -> dict[str, int]:
@@ -182,6 +219,11 @@ class SampleLog:
             totals["hinted_episodes_sampled"] = sum(self._hinted_episodes.values())
             totals["hinted_correct_by_checkpoint"] = total("hinted_correct_by_checkpoint")
         return {"updates": self.updates, "checkpoints": list(self.checkpoints), "prompts": prompts, "totals": totals}
+
+
+def route_key(route: Sequence[Sequence[int]]) -> str:
+    """A route's key in training logs: its cells as "r,c" joined by ">" (e.g. "0,0>0,1>...")."""
+    return ">".join(",".join(str(int(x)) for x in cell) for cell in route)
 
 
 def episode_rewards(task: Task, rollout: Rollout) -> torch.Tensor:
@@ -279,7 +321,8 @@ class RLOO(Trainer):
     Params: group (16), lr (1e-3), betas ((0.9, 0.999)), entropy_coef (0.0), entropy_until
     (None: the bonus never stops; k: entropy_coef applies to updates 1..k and is 0 after; the
     count is this trainer's own, so inside `sft_then_rl` it is the RL phase's local update),
-    prompts_per_update (None = all), only_tags (None = all given prompt_ids), eps (1e-6,
+    prompts_per_update (None = all), log_routes (False: if true, the training log also counts
+    correct episodes per route, which needs `task.solution_of`), only_tags (None = all given prompt_ids), eps (1e-6,
     GRPO only). One Adam optimizer is created per `train` call. All randomness (sampling and
     minibatches) comes from a torch.Generator seeded with `seed`.
     """
@@ -298,6 +341,7 @@ class RLOO(Trainer):
         ppu = params.get("prompts_per_update")
         self.prompts_per_update = None if ppu is None else int(ppu)
         self.only_tags = params.get("only_tags")
+        self.log_routes = bool(params.get("log_routes", False))
         self.eps = float(params.get("eps", 1e-6))
         if self.group < 2:
             raise ValueError(f"{type(self).__name__} needs a group of at least 2, got {self.group}")
@@ -330,6 +374,8 @@ class RLOO(Trainer):
         on_checkpoint: CheckpointHook,
     ) -> None:
         ids = select_prompts(task, prompt_ids, self.only_tags)
+        if self.log_routes and not hasattr(task, "solution_of"):
+            raise ValueError("log_routes needs a task with solution_of (the grid task)")
         self.sample_log = log = SampleLog(ids, checkpoints)
         call_checkpoints(0, checkpoints, policy, on_checkpoint)
         if budget <= 0:
@@ -347,7 +393,10 @@ class RLOO(Trainer):
             episode_ids = [p for p in batch for _ in range(self.group)]
             rollout = policy.sample(task, episode_ids, generator)
             rewards = episode_rewards(task, rollout)
-            log.record(step, rollout, rewards)
+            solutions = None
+            if self.log_routes:
+                solutions = [task.solution_of(p, a) for p, a in zip(rollout.prompt_ids, rollout.actions)]  # type: ignore[attr-defined]
+            log.record(step, rollout, rewards, solutions=solutions)
             loss = self.loss(rollout, rewards, step)
             optimizer.zero_grad()
             loss.backward()
