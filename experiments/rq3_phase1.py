@@ -393,13 +393,12 @@ def _verdicts_md(v: dict, checks: dict) -> str:
     return "\n".join(lines)
 
 
-def _figures(rows, out: Path, active: int, final: int) -> None:
+def _figures(rows, fig_dir: Path, active: int, final: int) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig_dir = out / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
     steps = sorted({r.step for r in rows})
     fig, axes = plt.subplots(len(LEVELS), len(LAYOUTS), figsize=(12, 6), sharey=True)
@@ -438,6 +437,17 @@ def _figures(rows, out: Path, active: int, final: int) -> None:
     plt.close(fig)
 
 
+def figures_from_published(source, fig_dir, seeds=SEEDS) -> None:
+    """Draw the RQ3 figures into `fig_dir` from a results folder with saved policies and training
+    logs, such as results/published/rq3_phase1 (no metrics needed). Used by scripts/make_figures.py."""
+    source = Path(source)
+    index = _index(source)
+    final = int(index["budget"])
+    teacher = next(a for a in index["config"]["arms"] if a["name"] == "teacher")
+    active = int(round(teacher["params"]["sft_fraction"] * final))
+    _figures(load_rows(source, seeds=seeds), Path(fig_dir), active, final)
+
+
 def report(results_dir, out, seeds=SEEDS, figures: bool = True) -> dict:
     """Validity checks, verdicts, tables and figures for a finished run (design §7)."""
     results_dir, out = Path(results_dir), Path(out)
@@ -462,7 +472,7 @@ def report(results_dir, out, seeds=SEEDS, figures: bool = True) -> dict:
     _tables(rows, out, active, final)
     _split_table(results_dir, out, seeds)
     if figures:
-        _figures(rows, out, active, final)
+        _figures(rows, out / "figures", active, final)
     return result
 
 

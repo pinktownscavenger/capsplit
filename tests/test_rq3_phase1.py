@@ -509,3 +509,12 @@ def test_entropy_until_counts_rl_phase_updates_inside_sft_then_rl():
     on = sft_rl_params_after({"entropy_coef": 0.1})
     assert torch.equal(sft_rl_params_after({"entropy_coef": 0.1, "entropy_until": 2}), on)
     assert not torch.equal(sft_rl_params_after({"entropy_coef": 0.0}), on)
+
+
+# ---------------------------------------------------------------- figures from published files (#10)
+
+def test_figures_from_published_writes_both_figures(tiny_run, tmp_path):
+    from rq3_phase1 import figures_from_published
+
+    figures_from_published(tiny_run, tmp_path / "figs", seeds=(0, 1))
+    assert sorted(p.name for p in (tmp_path / "figs").glob("*.png")) == ["crossings.png", "rare_ratio.png"]

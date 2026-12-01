@@ -46,6 +46,7 @@ class FigureSet:
 SETS = (
     FigureSet("rq2", "rq2_time_to_cross", "figures_from_tables", "docs/rq2/tables", "docs/rq2/figures"),
     FigureSet("rq4", "rq4_passk", "figures_from_tables", "docs/rq4", "docs/rq4/figures"),
+    FigureSet("rq3_phase1", "rq3_phase1", "figures_from_published", "results/published/rq3_phase1", "docs/rq3/figures"),
     FigureSet("experiment_main", "capsplit.harness.report", "figures_from_published",
               "results/published/experiment_main", "results/published/experiment_main/figures"),
     FigureSet("budget_curve_main", "capsplit.harness.budget", "figures_from_published",
