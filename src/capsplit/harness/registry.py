@@ -67,6 +67,7 @@ PLUGIN_MODULES = (
     "capsplit.harness.policies.prompt_gru",
     "capsplit.harness.bases.pretrain",
     "capsplit.harness.policies.tabular_grid_shared",
+    "capsplit.harness.bases.grid_rare",
 )
 
 _loaded = False

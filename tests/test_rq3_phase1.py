@@ -50,3 +50,69 @@ def test_layouts_route_structure(layout):
     shared_moves = next(i for i, (a, b) in enumerate(zip(common, rare)) if a != b) - 1
     assert shared_moves == OVERLAP[layout]
     assert D0_WALLS == LAYOUTS["D0"][0]
+
+
+# ---------------------------------------------------------------- Task 2: grid_rare_route base
+
+import numpy as np  # noqa: E402
+
+from capsplit.harness.registry import BASES  # noqa: E402
+
+
+def route_cells(route) -> list:
+    return [list(c) for c in route]
+
+
+def make(layout: str, q0_rare: float, **params):
+    _, common, rare = LAYOUTS[layout]
+    task = GridTask(n=5, H=8, variants=[variant(layout)])
+    routes = [{"common": route_cells(common), "rare": route_cells(rare), "q0_rare": q0_rare}]
+    return task, BASES.create("grid_rare_route", routes=routes, **params)
+
+
+@pytest.mark.parametrize("layout", ["D0", "D2", "D4"])
+@pytest.mark.parametrize("q0", [2.3e-5, 2.3e-4])
+def test_base_hits_targets(layout, q0):
+    task, base = make(layout, q0)
+    _, info = base.build(task, seed=1000)
+    assert info["q0_common"][0] == pytest.approx(0.2, rel=0.01)
+    assert info["q0_rare"][0] == pytest.approx(q0, rel=0.01)
+
+
+@pytest.mark.parametrize("layout", ["D0", "D2", "D4"])
+def test_shared_cells_get_no_rare_bonus(layout):
+    _, common, rare = LAYOUTS[layout]
+    task, base_a = make(layout, 2.3e-5)
+    _, base_b = make(layout, 2.3e-4)
+    la = base_a.build(task, seed=3)[0].logits.detach().numpy()[0]
+    lb = base_b.build(task, seed=3)[0].logits.detach().numpy()[0]
+    index = task.state_index(0)
+    split = OVERLAP[layout]  # rare[split] is the last shared cell
+    own = {index[c] for c in rare[split + 1 : -1]}
+    differ = {i for i in range(la.shape[0]) if not np.array_equal(la[i], lb[i])}
+    assert differ == own
+
+
+def test_unreachable_target_raises():
+    task, base = make("D0", 0.9)
+    with pytest.raises(ValueError, match="prompt 0 seed 1000"):
+        base.build(task, seed=1000)
+
+
+def test_rare_route_not_shortest_raises():
+    task = GridTask(n=5, H=8, variants=[variant("D0")])
+    bad = [{"common": route_cells(LAYOUTS["D0"][1]), "rare": route_cells(LAYOUTS["D2"][2]), "q0_rare": 1e-4}]
+    with pytest.raises(ValueError, match="prompt 0"):
+        BASES.create("grid_rare_route", routes=bad).build(task, seed=0)
+
+
+def test_unknown_param_raises():
+    with pytest.raises(ValueError):
+        BASES.create("grid_rare_route", routes=[], bogus=1)
+
+
+def test_seeds_differ_and_repeat():
+    task, base = make("D0", 2.3e-4)
+    a = base.build(task, seed=1)[0].logits.detach().numpy()
+    assert np.array_equal(a, base.build(task, seed=1)[0].logits.detach().numpy())
+    assert not np.array_equal(a, base.build(task, seed=2)[0].logits.detach().numpy())
