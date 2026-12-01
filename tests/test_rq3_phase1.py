@@ -116,3 +116,35 @@ def test_seeds_differ_and_repeat():
     a = base.build(task, seed=1)[0].logits.detach().numpy()
     assert np.array_equal(a, base.build(task, seed=1)[0].logits.detach().numpy())
     assert not np.array_equal(a, base.build(task, seed=2)[0].logits.detach().numpy())
+
+
+# ---------------------------------------------------------------- Task 3: entropy_until
+
+import torch  # noqa: E402
+
+from capsplit.harness.registry import TRAINERS  # noqa: E402
+
+
+def params_after(trainer: str, budget: int = 6, **params) -> torch.Tensor:
+    task, base = make("D0", 2.3e-4)
+    policy, _ = base.build(task, seed=0)
+    TRAINERS.create(trainer, group=4, lr=0.1, **params).train(
+        policy, task, budget, 0, [0], [], lambda *args, **kwargs: None
+    )
+    return policy.logits.detach().clone()
+
+
+def test_entropy_until_zero_equals_rloo():
+    assert torch.equal(params_after("rl_entropy", entropy_coef=0.1, entropy_until=0), params_after("rloo"))
+
+
+def test_entropy_until_budget_equals_constant_bonus():
+    assert torch.equal(
+        params_after("rl_entropy", entropy_coef=0.1, entropy_until=6), params_after("rl_entropy", entropy_coef=0.1)
+    )
+
+
+def test_entropy_until_switches_off_midway():
+    a = params_after("rl_entropy", entropy_coef=0.1, entropy_until=3)
+    assert not torch.equal(a, params_after("rloo"))
+    assert not torch.equal(a, params_after("rl_entropy", entropy_coef=0.1))

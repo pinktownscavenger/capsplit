@@ -276,7 +276,9 @@ class RLOO(Trainer):
     3. reward r_j = 1[task.verify], advantage A_j = r_j - mean of the other G-1 rewards;
     4. one Adam step on -mean(A log pi(tau)) - entropy_coef * mean(H).
 
-    Params: group (16), lr (1e-3), betas ((0.9, 0.999)), entropy_coef (0.0),
+    Params: group (16), lr (1e-3), betas ((0.9, 0.999)), entropy_coef (0.0), entropy_until
+    (None: the bonus never stops; k: entropy_coef applies to updates 1..k and is 0 after; the
+    count is this trainer's own, so inside `sft_then_rl` it is the RL phase's local update),
     prompts_per_update (None = all), only_tags (None = all given prompt_ids), eps (1e-6,
     GRPO only). One Adam optimizer is created per `train` call. All randomness (sampling and
     minibatches) comes from a torch.Generator seeded with `seed`.
@@ -291,6 +293,8 @@ class RLOO(Trainer):
         self.lr = float(params.get("lr", 1e-3))
         self.betas = tuple(float(b) for b in params.get("betas", (0.9, 0.999)))
         self.entropy_coef = float(params.get("entropy_coef", self.default_entropy_coef))
+        until = params.get("entropy_until")
+        self.entropy_until = None if until is None else int(until)
         ppu = params.get("prompts_per_update")
         self.prompts_per_update = None if ppu is None else int(ppu)
         self.only_tags = params.get("only_tags")
@@ -305,9 +309,15 @@ class RLOO(Trainer):
         """What the last `train` call sampled (see `SampleLog`); None before any `train` call."""
         return None if self.sample_log is None else self.sample_log.to_dict()
 
-    def loss(self, rollout: Rollout, rewards: torch.Tensor) -> torch.Tensor:
-        """This arm's loss for one sampled batch (see `rl_loss`)."""
-        return rl_loss(rollout, rewards, self.group, self.advantage_kind, self.entropy_coef, self.eps)
+    def loss(self, rollout: Rollout, rewards: torch.Tensor, step: int | None = None) -> torch.Tensor:
+        """This arm's loss for one sampled batch (see `rl_loss`) at local update `step`.
+
+        The entropy bonus is dropped after update `entropy_until` (when set and `step` is given).
+        """
+        coef = self.entropy_coef
+        if self.entropy_until is not None and step is not None and step > self.entropy_until:
+            coef = 0.0
+        return rl_loss(rollout, rewards, self.group, self.advantage_kind, coef, self.eps)
 
     def train(
         self,
@@ -338,7 +348,7 @@ class RLOO(Trainer):
             rollout = policy.sample(task, episode_ids, generator)
             rewards = episode_rewards(task, rollout)
             log.record(step, rollout, rewards)
-            loss = self.loss(rollout, rewards)
+            loss = self.loss(rollout, rewards, step)
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
