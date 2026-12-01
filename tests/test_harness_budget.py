@@ -266,3 +266,16 @@ def test_refuses_a_non_empty_out_dir(tmp_path):
     (out / "anything.png").write_text("x")
     with pytest.raises(FileExistsError):
         build_budget_curve(tmp_path, out_dir=out)
+
+
+def test_figures_redraw_from_published_csv_and_summary(tmp_path):
+    """scripts/make_figures.py path: budget_curve.csv and summary.json alone redraw the same figures."""
+    from PIL import Image
+
+    from capsplit.harness.budget import figures_from_published
+
+    exp = _planted_dir(tmp_path, log={"prompts": {"0": {"episodes_sampled": 1000}, "1": {"episodes_sampled": 2000}}})
+    out = build_budget_curve(exp, out_dir=tmp_path / "bc", n_grid=[1, 2, 4, 512, 1024, 2048])
+    redrawn = figures_from_published(out, tmp_path / "redrawn")
+    assert [p.name for p in redrawn] == ["budget_rloo.png"]
+    assert np.array_equal(np.asarray(Image.open(redrawn[0])), np.asarray(Image.open(out / "figures" / "budget_rloo.png")))

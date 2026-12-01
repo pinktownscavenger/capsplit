@@ -37,11 +37,17 @@ def test_combine():
 
 
 def test_verdicts_refuse_an_experiment_the_plan_does_not_cover(tmp_path):
+    import os
+    import pathlib
     import subprocess
     import sys
 
     from capsplit.harness.runner import run_experiment
 
+    root = pathlib.Path(__file__).resolve().parents[1]
+    env = dict(os.environ)  # as test_harness_runner: don't rely on capsplit being installed
+    env["PYTHONPATH"] = str(root / "src") + os.pathsep + env.get("PYTHONPATH", "")
     exp = run_experiment("configs/dummy.json", out_root=tmp_path)
-    result = subprocess.run([sys.executable, "-m", "capsplit.harness", "verdicts", str(exp)], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, "-m", "capsplit.harness", "verdicts", str(exp)],
+                            capture_output=True, text=True, env=env)
     assert result.returncode == 2 and "does not apply" in result.stderr

@@ -209,6 +209,8 @@ class Experiment:
     primary: tuple[int, float] = (0, 1.0)
     primary_rule: str = ""
     primary_note: str = ""
+    # Seed statistics read back from tables/trajectory.csv (`load_published`); None means compute from records.
+    stats: dict | None = None  # (arm, fkey, step, group, metric) -> Stat
 
     @property
     def final(self) -> int:
@@ -226,6 +228,12 @@ class Experiment:
     def cell_records(self, arm: str, fkey: str, step: int, group: str, n: int, c: float) -> list[dict]:
         out = [self.rec(arm, fkey, s, step, group, n, c) for s in self.seeds]
         return [r for r in out if r is not None]
+
+    def stat(self, arm: str, fkey: str, step: int, group: str, name: str) -> Stat:
+        """Seed count, mean, min and max of a metric at the primary (N, c): one row of trajectory.csv."""
+        if self.stats is not None:
+            return self.stats.get((arm, fkey, step, group, name), Stat(0, math.nan, math.nan, math.nan))
+        return summarize(self.values(arm, fkey, step, group, *self.primary, name), ci=False)
 
 
 def _read_json(path: Path) -> Any:
@@ -247,7 +255,8 @@ def _choose_primary(measure: dict, ns: list, cs: list) -> tuple[tuple[int, float
     return (n, c), rule, note
 
 
-def load_experiment(results_dir: Path) -> Experiment:
+def load_experiment(results_dir: Path, with_records: bool = True) -> Experiment:
+    """Read index.json, config.json and (unless `with_records` is False) every run's metrics file."""
     index_path = results_dir / "index.json"
     if not index_path.exists():
         raise FileNotFoundError(f"{index_path} not found: is {results_dir} a results folder (<out>/<name>)?")
@@ -273,6 +282,8 @@ def load_experiment(results_dir: Path) -> Experiment:
         if fkey not in combos:
             combos[fkey] = factors
             fkeys.append(fkey)
+        if not with_records:
+            continue
         metrics_rel = (run.get("files") or {}).get("metrics")
         path = results_dir / str(metrics_rel)
         if not metrics_rel or not path.exists():
@@ -532,8 +543,7 @@ def _save(fig: Any, path: Path) -> None:
 
 
 def _seed_mean(exp: Experiment, arm: str, fkey: str, step: int, group: str, name: str) -> float:
-    vals = [v for v in exp.values(arm, fkey, step, group, *exp.primary, name) if not math.isnan(v)]
-    return float(np.mean(vals)) if vals else math.nan
+    return exp.stat(arm, fkey, step, group, name).mean
 
 
 def figure_heatmaps(exp: Experiment, fig_dir: Path) -> list[Path]:
@@ -593,15 +603,13 @@ def figure_training(exp: Experiment, fig_dir: Path) -> list[Path]:
         for g, group in enumerate(groups):
             for ax, fkey in zip(axes[g], exp.fkeys):
                 for s, name in enumerate(("delta_rel", "delta_cap")):
-                    rows = [
-                        [v for v in exp.values(arm, fkey, st, group, *exp.primary, name) if not math.isnan(v)] for st in steps
-                    ]
-                    ok = [i for i, r in enumerate(rows) if r]
+                    stats = [exp.stat(arm, fkey, st, group, name) for st in steps]
+                    ok = [i for i, st in enumerate(stats) if st.n_seeds]
                     if not ok:
                         continue
                     xs = [steps[i] for i in ok]
-                    ax.fill_between(xs, [min(rows[i]) for i in ok], [max(rows[i]) for i in ok], color=_SERIES[s], alpha=0.18, linewidth=0)
-                    ax.plot(xs, [float(np.mean(rows[i])) for i in ok], color=_SERIES[s], marker="o", markersize=4, label=name)
+                    ax.fill_between(xs, [stats[i].min for i in ok], [stats[i].max for i in ok], color=_SERIES[s], alpha=0.18, linewidth=0)
+                    ax.plot(xs, [stats[i].mean for i in ok], color=_SERIES[s], marker="o", markersize=4, label=name)
                 ax.axhline(0, color=_MUTED, linewidth=0.8)
                 ax.set_title(f"{group} | {fkey}", fontsize=8)
                 if g == len(groups) - 1:
@@ -669,6 +677,44 @@ def figure_frontier(exp: Experiment, fig_dir: Path, rows: list[tuple]) -> list[P
     _save(fig, path)
     plt.close(fig)
     return [path]
+
+
+def _csv_rows(path: Path) -> list[dict]:
+    with path.open(newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def load_published(report_dir: str | Path) -> tuple[Experiment, list[tuple]]:
+    """The experiment and frontier rows that the figures need, from a published report folder.
+
+    `report_dir` holds index.json and config.json (copied from the results folder) and the
+    tables/ that `build_report` wrote. No metrics file is read: seed statistics come from
+    tables/trajectory.csv and the frontier points from tables/frontier.csv. Floats in those
+    tables are written with repr, so they read back exactly.
+    """
+    report_dir = Path(report_dir)
+    exp = load_experiment(report_dir, with_records=False)
+    stats: dict = {}
+    groups: list = []
+    for row in _csv_rows(report_dir / "tables" / "trajectory.csv"):
+        if row["group"] not in groups:
+            groups.append(row["group"])
+        key = (row["arm"], row["factors"], int(row["step"]), row["group"], row["metric"])
+        stats[key] = Stat(int(row["n_seeds"]), _f(row["mean"] or None), _f(row["min"] or None), _f(row["max"] or None))
+    exp.stats, exp.groups = stats, groups
+    frontier = [
+        (r["arm"], r["factors"], r["group"], _f(r["trained_pass_at_n"] or None), _f(r["best_tempered_pass_at_n"] or None),
+         _f(r["E_N_both"] or None), r["source"])
+        for r in _csv_rows(report_dir / "tables" / "frontier.csv")
+    ]
+    return exp, frontier
+
+
+def figures_from_published(report_dir: str | Path, fig_dir: str | Path) -> list[Path]:
+    """Redraw the heatmap, training and frontier figures from a published report's tables."""
+    exp, frontier = load_published(report_dir)
+    fig_dir = Path(fig_dir)
+    return figure_heatmaps(exp, fig_dir) + figure_training(exp, fig_dir) + figure_frontier(exp, fig_dir, frontier)
 
 
 # --------------------------------------------------------------------------- report

@@ -122,6 +122,18 @@ Decisions for `experiments/rq2_time_to_cross.py` (design: `docs/rq2-time-to-cros
 | RQ2-5 | Review | In W2 the bisected rare-route bonus also lands on the two moves shared with the common route, so lower ratios push the shared moves down and q₀(common) drifts (0.0199 at ratio 1 to 0.0069 at 0.01 without noise). Disclosed in the report; the frozen code and runs are unchanged | Found after the run; changing the construction now would be a post-freeze change and a rerun. A rare-own-moves-only W2 variant would be a labelled post-hoc check |
 | RQ2-6 | Review | `report` now prefers full runs over newer `--quick` runs in the same root, and marks any report built from quick runs (`quick_runs_used`, a warning in `verdicts.md`) | Reporting tooling only: the analysis and the selected runs are unchanged, and regenerating the report gave identical verdicts |
 
+## RQ3 Phase 1 (tabular interventions)
+
+Decisions for `experiments/rq3_phase1.py` (design: `docs/rq3-phase1-design.md`; pre-registration: `docs/rq3-phase1-preregistration.md`). Same format; ids are `RQ3P1-*`.
+
+| # | Task | Decision | Reason |
+|---|---|---|---|
+| RQ3P1-1 | Pilot | Learning rate 0.03 for every arm (SFT included), chosen from {0.03, 0.1, 0.3} on pilot seeds 1000–1004 | All three raise q(common) with base targets within 0.1%. The slowest gives the rare route the most chances to be sampled, so the test of P1/P2 can fail most easily. The plan said "largest LR"; this deviates on purpose |
+| RQ3P1-2 | Pilot | q₀(rare) targets raised ×3 from the design's 2.3e-5 / 2.3e-4 to 6.9e-5 / 6.9e-4 | Design §5.3 rule: at the design targets the median realised rare-route samples under `rloo` on D0 was 0 at every lr; at ×3 (lr 0.03) it is 1. ×9 and ×27 were also run as part of the check (median 1 and 9) and are disclosed in the pre-registration |
+| RQ3P1-3 | T5 | `sft_then_rl` accepts `entropy_until` and `log_routes` in its `rl` params | Its own allowlist rejected them; needed for the teacher arm's route counts |
+| RQ3P1-4 | T6 | P1/P2 get "no verdict" only when P3 is contradicted; an inconclusive P3 is shown but doesn't void them | The design says "if P3 fails" |
+| RQ3P1-5 | Final review | After the main run, three reporting fixes, with no rerun and the verdict files unchanged: `report` writes `tables/split.csv` (per-checkpoint Δcap/Δrel and H12 and D2 labels, a pre-registered item that had been missing); the base-target check reads each run's own base and fails if one is missing (before, it passed when none were found); `report` refuses if the verdict steps aren't checkpoints. The saved policies are now committed under `results/published/rq3_phase1/` | Found by the whole-branch review. None changes a count or verdict; regenerating gave byte-identical verdicts and crossing, overlap and mechanism tables |
+
 ## Team decisions for the final report
 
 Decisions that settle open items from the blueprint and the pilot report. Ids are `F-*`.

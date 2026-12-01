@@ -257,3 +257,28 @@ def test_figures_written(tmp_path):
     names = sorted(p.name for p in (out / "figures").glob("*.png"))
     assert names == ["frontier.png", "main_grid.png", "training_00_none.png", "training_01_rl.png"]
     assert "figures/main_grid.png" in (out / "report.md").read_text()
+
+
+def _same_pixels(a: pathlib.Path, b: pathlib.Path) -> bool:
+    from PIL import Image
+
+    return np.array_equal(np.asarray(Image.open(a)), np.asarray(Image.open(b)))
+
+
+@pytest.mark.skipif(not HAS_MPL, reason="needs matplotlib")
+def test_figures_redraw_from_published_tables(tmp_path):
+    """scripts/make_figures.py path: index.json, config.json and tables/ alone redraw the same figures."""
+    import shutil
+
+    from capsplit.harness.report import figures_from_published
+
+    exp = make_results(tmp_path)
+    out = build_report(exp)
+    published = tmp_path / "published"
+    shutil.copytree(out / "tables", published / "tables")
+    for name in ("index.json", "config.json"):
+        shutil.copy(exp / name, published / name)
+    redrawn = figures_from_published(published, tmp_path / "redrawn")
+    assert sorted(p.name for p in redrawn) == sorted(p.name for p in (out / "figures").glob("*.png"))
+    for path in redrawn:
+        assert _same_pixels(path, out / "figures" / path.name), path.name

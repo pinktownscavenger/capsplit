@@ -262,7 +262,10 @@ class Run:
         return self.results.get(key, self.config["measure"].get(key))
 
 
-def load_run(out: str | Path) -> Run:
+def load_run(out: str | Path, require_data: bool = True) -> Run:
+    """Load every stage output under `out`. With `require_data=False` a missing data stage is allowed
+    (a published folder has no problems.jsonl); `problems` is then empty, so only views that do not
+    need per-problem ids work."""
     out = Path(out)
     manifests = {s: _read(out / s / f"manifest.{s}.json") for s in STAGES}
     present = {s: m for s, m in manifests.items() if m is not None}
@@ -274,14 +277,14 @@ def load_run(out: str | Path) -> Run:
         config=config,
         manifests=present,
         problems=list(read_jsonl(out / "data" / "problems.jsonl")),
-        data_summary=_read(out / "data" / "summary.json", "data"),
+        data_summary=_read(out / "data" / "summary.json", "data" if require_data else None) or {},
         classes=_read(out / "base" / "classes.json", "base"),
         base_summary=_read(out / "base" / "summary.json", "base"),
         results=_read(out / "measure" / "results.json", "measure"),
         null=_read(out / "measure" / "null_check.json", "measure"),
         curve=_read(out / "measure" / "budget_curve.json", "measure"),
     )
-    if not run.problems:
+    if require_data and not run.problems:
         raise ReportError(f"{out / 'data' / 'problems.jsonl'} is missing or empty; run the `data` stage first")
     for arm in run.arms:
         for seed in run.seeds:
@@ -647,6 +650,26 @@ def stage_durations(out: Path) -> list[list[str]]:
     return rows
 
 
+def _figure_set(run: Run, figs: Path, plt: Any) -> list[Path]:
+    paths = [figure_contributions(run, figs, plt)]
+    fs = figure_first_success(run, figs, plt)
+    if fs is not None:
+        paths.append(fs)
+    return paths + figure_budget_curves(run, figs, plt)
+
+
+def figures_from_published(out: str | Path, fig_dir: str | Path) -> list[Path]:
+    """Redraw the report figures from a published run folder (scripts/publish_lm_report.sh).
+
+    The figures read only measure/ (results.json, budget_curve.json), base/classes.json and the
+    training logs, which are all published; the data stage's problems.jsonl is not needed.
+    """
+    plt = _plt()
+    if plt is None:
+        raise ImportError("matplotlib is not installed (`pip install capsplit[viz]`)")
+    return _figure_set(load_run(out, require_data=False), Path(fig_dir), plt)
+
+
 def build_report(out_dir: str | Path) -> Path:
     """Write `<out_dir>/report/` from the stage outputs; returns the path of report.md."""
     run = load_run(out_dir)
@@ -689,14 +712,8 @@ def build_report(out_dir: str | Path) -> Path:
     validity = validity_rows(run)
     write_csv(tables / "format_validity.csv", VALIDITY_HEADER, validity)
 
-    figure_paths: list[Path] = []
     plt = _plt()
-    if plt is not None:
-        figure_paths.append(figure_contributions(run, figs, plt))
-        fs = figure_first_success(run, figs, plt)
-        if fs is not None:
-            figure_paths.append(fs)
-        figure_paths += figure_budget_curves(run, figs, plt)
+    figure_paths = _figure_set(run, figs, plt) if plt is not None else []
 
     # ---------------------------------------------------------------- markdown
     md: list[str] = [f"# LM experiment report: {run.name}", ""]

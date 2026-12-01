@@ -149,8 +149,15 @@ def test_report_on_quick_runs(tmp_path):
     out = tmp_path / "rq2_report"
     for name in ("figures/arm_a_loglog.png", "figures/arm_b_fraction.png", "figures/arm_b_traces.png",
                  "tables/arm_a.csv", "tables/robust.csv", "tables/arm_b.csv", "tables/sampled.csv",
-                 "verdicts.json", "verdicts.md"):
+                 "tables/arm_b_traces.csv", "verdicts.json", "verdicts.md"):
         assert (out / name).exists(), name
+    # The traces table holds one column per (world, ratio) at the shown lr, one row per update.
+    import csv
+
+    with (out / "tables/arm_b_traces.csv").open() as handle:
+        rows = list(csv.reader(handle))
+    assert rows[0] == ["update", "W1:1.0", "W1:0.1"]  # quick mode: W1, ratios 1 and 0.1, one lr
+    assert len(rows) == 1 + 2_001 and rows[1][0] == "0" and float(rows[1][1]) == pytest.approx(1.0)
 
 
 def test_p1_censored_point_gives_inconclusive():

@@ -1,0 +1,1490 @@
+{
+  "arms": [
+    {
+      "name": "none",
+      "params": {},
+      "trainer": "none"
+    },
+    {
+      "name": "rloo",
+      "params": {
+        "group": 32,
+        "log_routes": true,
+        "lr": 0.03
+      },
+      "trainer": "rloo"
+    },
+    {
+      "name": "entropy_low",
+      "params": {
+        "entropy_coef": 0.01,
+        "entropy_until": 200,
+        "group": 32,
+        "log_routes": true,
+        "lr": 0.03
+      },
+      "trainer": "rl_entropy"
+    },
+    {
+      "name": "entropy_high",
+      "params": {
+        "entropy_coef": 0.1,
+        "entropy_until": 200,
+        "group": 32,
+        "log_routes": true,
+        "lr": 0.03
+      },
+      "trainer": "rl_entropy"
+    },
+    {
+      "name": "teacher",
+      "params": {
+        "rl": {
+          "group": 32,
+          "log_routes": true,
+          "lr": 0.03
+        },
+        "rl_type": "rloo",
+        "sft": {
+          "lr": 0.03,
+          "only_tags": null
+        },
+        "sft_fraction": 0.5
+      },
+      "trainer": "sft_then_rl"
+    }
+  ],
+  "budget": 400,
+  "checkpoints": [
+    0,
+    25,
+    50,
+    100,
+    200,
+    300,
+    400
+  ],
+  "config": "config.json",
+  "factors": {},
+  "measure": {
+    "cs": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "group_by": [
+      "overlap",
+      "q0_level"
+    ],
+    "ns": [
+      16,
+      64
+    ]
+  },
+  "name": "rq3_grid",
+  "runs": [
+    {
+      "arm": "none",
+      "base": "bases/c17adee6a621",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-0.metrics.json",
+        "policies": "2c1fa75f0680/seed-0.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 0,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/3461bea70384",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-1.metrics.json",
+        "policies": "2c1fa75f0680/seed-1.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 1,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/c87d69b6cbad",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-2.metrics.json",
+        "policies": "2c1fa75f0680/seed-2.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 2,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/faa60166b0de",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-3.metrics.json",
+        "policies": "2c1fa75f0680/seed-3.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 3,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/9e67fd2da8f6",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-4.metrics.json",
+        "policies": "2c1fa75f0680/seed-4.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 4,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/c756cafba992",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-5.metrics.json",
+        "policies": "2c1fa75f0680/seed-5.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 5,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/9a14f8f96812",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-6.metrics.json",
+        "policies": "2c1fa75f0680/seed-6.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 6,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/eb256f142873",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-7.metrics.json",
+        "policies": "2c1fa75f0680/seed-7.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 7,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/9cd640b3e584",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-8.metrics.json",
+        "policies": "2c1fa75f0680/seed-8.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 8,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/c67a20d32af3",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-9.metrics.json",
+        "policies": "2c1fa75f0680/seed-9.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 9,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/69f06b6b0559",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-10.metrics.json",
+        "policies": "2c1fa75f0680/seed-10.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 10,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/f9a3cef3a5a2",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-11.metrics.json",
+        "policies": "2c1fa75f0680/seed-11.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 11,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/ce636d3a5e41",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-12.metrics.json",
+        "policies": "2c1fa75f0680/seed-12.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 12,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/fe15f882f07b",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-13.metrics.json",
+        "policies": "2c1fa75f0680/seed-13.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 13,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/7370c779dfcc",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-14.metrics.json",
+        "policies": "2c1fa75f0680/seed-14.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 14,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/3df642e653ea",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-15.metrics.json",
+        "policies": "2c1fa75f0680/seed-15.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 15,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/0b9614fe81bf",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-16.metrics.json",
+        "policies": "2c1fa75f0680/seed-16.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 16,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/1d80c4d86636",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-17.metrics.json",
+        "policies": "2c1fa75f0680/seed-17.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 17,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/a67529b5271d",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-18.metrics.json",
+        "policies": "2c1fa75f0680/seed-18.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 18,
+      "trainer": "none"
+    },
+    {
+      "arm": "none",
+      "base": "bases/faeb1d1aa1e6",
+      "factors": {},
+      "files": {
+        "manifest": "2c1fa75f0680/manifest.json",
+        "metrics": "2c1fa75f0680/seed-19.metrics.json",
+        "policies": "2c1fa75f0680/seed-19.policies.pt"
+      },
+      "run_dir": "2c1fa75f0680",
+      "seed": 19,
+      "trainer": "none"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/c17adee6a621",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-0.metrics.json",
+        "policies": "a5db44698948/seed-0.policies.pt",
+        "training": "a5db44698948/seed-0.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 0,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/3461bea70384",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-1.metrics.json",
+        "policies": "a5db44698948/seed-1.policies.pt",
+        "training": "a5db44698948/seed-1.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 1,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/c87d69b6cbad",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-2.metrics.json",
+        "policies": "a5db44698948/seed-2.policies.pt",
+        "training": "a5db44698948/seed-2.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 2,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/faa60166b0de",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-3.metrics.json",
+        "policies": "a5db44698948/seed-3.policies.pt",
+        "training": "a5db44698948/seed-3.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 3,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/9e67fd2da8f6",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-4.metrics.json",
+        "policies": "a5db44698948/seed-4.policies.pt",
+        "training": "a5db44698948/seed-4.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 4,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/c756cafba992",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-5.metrics.json",
+        "policies": "a5db44698948/seed-5.policies.pt",
+        "training": "a5db44698948/seed-5.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 5,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/9a14f8f96812",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-6.metrics.json",
+        "policies": "a5db44698948/seed-6.policies.pt",
+        "training": "a5db44698948/seed-6.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 6,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/eb256f142873",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-7.metrics.json",
+        "policies": "a5db44698948/seed-7.policies.pt",
+        "training": "a5db44698948/seed-7.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 7,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/9cd640b3e584",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-8.metrics.json",
+        "policies": "a5db44698948/seed-8.policies.pt",
+        "training": "a5db44698948/seed-8.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 8,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/c67a20d32af3",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-9.metrics.json",
+        "policies": "a5db44698948/seed-9.policies.pt",
+        "training": "a5db44698948/seed-9.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 9,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/69f06b6b0559",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-10.metrics.json",
+        "policies": "a5db44698948/seed-10.policies.pt",
+        "training": "a5db44698948/seed-10.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 10,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/f9a3cef3a5a2",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-11.metrics.json",
+        "policies": "a5db44698948/seed-11.policies.pt",
+        "training": "a5db44698948/seed-11.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 11,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/ce636d3a5e41",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-12.metrics.json",
+        "policies": "a5db44698948/seed-12.policies.pt",
+        "training": "a5db44698948/seed-12.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 12,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/fe15f882f07b",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-13.metrics.json",
+        "policies": "a5db44698948/seed-13.policies.pt",
+        "training": "a5db44698948/seed-13.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 13,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/7370c779dfcc",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-14.metrics.json",
+        "policies": "a5db44698948/seed-14.policies.pt",
+        "training": "a5db44698948/seed-14.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 14,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/3df642e653ea",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-15.metrics.json",
+        "policies": "a5db44698948/seed-15.policies.pt",
+        "training": "a5db44698948/seed-15.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 15,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/0b9614fe81bf",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-16.metrics.json",
+        "policies": "a5db44698948/seed-16.policies.pt",
+        "training": "a5db44698948/seed-16.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 16,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/1d80c4d86636",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-17.metrics.json",
+        "policies": "a5db44698948/seed-17.policies.pt",
+        "training": "a5db44698948/seed-17.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 17,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/a67529b5271d",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-18.metrics.json",
+        "policies": "a5db44698948/seed-18.policies.pt",
+        "training": "a5db44698948/seed-18.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 18,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "rloo",
+      "base": "bases/faeb1d1aa1e6",
+      "factors": {},
+      "files": {
+        "manifest": "a5db44698948/manifest.json",
+        "metrics": "a5db44698948/seed-19.metrics.json",
+        "policies": "a5db44698948/seed-19.policies.pt",
+        "training": "a5db44698948/seed-19.training.json"
+      },
+      "run_dir": "a5db44698948",
+      "seed": 19,
+      "trainer": "rloo"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/c17adee6a621",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-0.metrics.json",
+        "policies": "f56bfcae514f/seed-0.policies.pt",
+        "training": "f56bfcae514f/seed-0.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 0,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/3461bea70384",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-1.metrics.json",
+        "policies": "f56bfcae514f/seed-1.policies.pt",
+        "training": "f56bfcae514f/seed-1.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 1,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/c87d69b6cbad",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-2.metrics.json",
+        "policies": "f56bfcae514f/seed-2.policies.pt",
+        "training": "f56bfcae514f/seed-2.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 2,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/faa60166b0de",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-3.metrics.json",
+        "policies": "f56bfcae514f/seed-3.policies.pt",
+        "training": "f56bfcae514f/seed-3.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 3,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/9e67fd2da8f6",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-4.metrics.json",
+        "policies": "f56bfcae514f/seed-4.policies.pt",
+        "training": "f56bfcae514f/seed-4.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 4,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/c756cafba992",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-5.metrics.json",
+        "policies": "f56bfcae514f/seed-5.policies.pt",
+        "training": "f56bfcae514f/seed-5.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 5,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/9a14f8f96812",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-6.metrics.json",
+        "policies": "f56bfcae514f/seed-6.policies.pt",
+        "training": "f56bfcae514f/seed-6.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 6,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/eb256f142873",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-7.metrics.json",
+        "policies": "f56bfcae514f/seed-7.policies.pt",
+        "training": "f56bfcae514f/seed-7.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 7,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/9cd640b3e584",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-8.metrics.json",
+        "policies": "f56bfcae514f/seed-8.policies.pt",
+        "training": "f56bfcae514f/seed-8.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 8,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/c67a20d32af3",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-9.metrics.json",
+        "policies": "f56bfcae514f/seed-9.policies.pt",
+        "training": "f56bfcae514f/seed-9.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 9,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/69f06b6b0559",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-10.metrics.json",
+        "policies": "f56bfcae514f/seed-10.policies.pt",
+        "training": "f56bfcae514f/seed-10.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 10,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/f9a3cef3a5a2",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-11.metrics.json",
+        "policies": "f56bfcae514f/seed-11.policies.pt",
+        "training": "f56bfcae514f/seed-11.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 11,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/ce636d3a5e41",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-12.metrics.json",
+        "policies": "f56bfcae514f/seed-12.policies.pt",
+        "training": "f56bfcae514f/seed-12.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 12,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/fe15f882f07b",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-13.metrics.json",
+        "policies": "f56bfcae514f/seed-13.policies.pt",
+        "training": "f56bfcae514f/seed-13.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 13,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/7370c779dfcc",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-14.metrics.json",
+        "policies": "f56bfcae514f/seed-14.policies.pt",
+        "training": "f56bfcae514f/seed-14.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 14,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/3df642e653ea",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-15.metrics.json",
+        "policies": "f56bfcae514f/seed-15.policies.pt",
+        "training": "f56bfcae514f/seed-15.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 15,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/0b9614fe81bf",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-16.metrics.json",
+        "policies": "f56bfcae514f/seed-16.policies.pt",
+        "training": "f56bfcae514f/seed-16.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 16,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/1d80c4d86636",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-17.metrics.json",
+        "policies": "f56bfcae514f/seed-17.policies.pt",
+        "training": "f56bfcae514f/seed-17.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 17,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/a67529b5271d",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-18.metrics.json",
+        "policies": "f56bfcae514f/seed-18.policies.pt",
+        "training": "f56bfcae514f/seed-18.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 18,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_low",
+      "base": "bases/faeb1d1aa1e6",
+      "factors": {},
+      "files": {
+        "manifest": "f56bfcae514f/manifest.json",
+        "metrics": "f56bfcae514f/seed-19.metrics.json",
+        "policies": "f56bfcae514f/seed-19.policies.pt",
+        "training": "f56bfcae514f/seed-19.training.json"
+      },
+      "run_dir": "f56bfcae514f",
+      "seed": 19,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/c17adee6a621",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-0.metrics.json",
+        "policies": "133502f0a8df/seed-0.policies.pt",
+        "training": "133502f0a8df/seed-0.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 0,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/3461bea70384",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-1.metrics.json",
+        "policies": "133502f0a8df/seed-1.policies.pt",
+        "training": "133502f0a8df/seed-1.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 1,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/c87d69b6cbad",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-2.metrics.json",
+        "policies": "133502f0a8df/seed-2.policies.pt",
+        "training": "133502f0a8df/seed-2.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 2,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/faa60166b0de",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-3.metrics.json",
+        "policies": "133502f0a8df/seed-3.policies.pt",
+        "training": "133502f0a8df/seed-3.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 3,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/9e67fd2da8f6",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-4.metrics.json",
+        "policies": "133502f0a8df/seed-4.policies.pt",
+        "training": "133502f0a8df/seed-4.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 4,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/c756cafba992",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-5.metrics.json",
+        "policies": "133502f0a8df/seed-5.policies.pt",
+        "training": "133502f0a8df/seed-5.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 5,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/9a14f8f96812",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-6.metrics.json",
+        "policies": "133502f0a8df/seed-6.policies.pt",
+        "training": "133502f0a8df/seed-6.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 6,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/eb256f142873",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-7.metrics.json",
+        "policies": "133502f0a8df/seed-7.policies.pt",
+        "training": "133502f0a8df/seed-7.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 7,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/9cd640b3e584",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-8.metrics.json",
+        "policies": "133502f0a8df/seed-8.policies.pt",
+        "training": "133502f0a8df/seed-8.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 8,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/c67a20d32af3",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-9.metrics.json",
+        "policies": "133502f0a8df/seed-9.policies.pt",
+        "training": "133502f0a8df/seed-9.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 9,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/69f06b6b0559",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-10.metrics.json",
+        "policies": "133502f0a8df/seed-10.policies.pt",
+        "training": "133502f0a8df/seed-10.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 10,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/f9a3cef3a5a2",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-11.metrics.json",
+        "policies": "133502f0a8df/seed-11.policies.pt",
+        "training": "133502f0a8df/seed-11.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 11,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/ce636d3a5e41",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-12.metrics.json",
+        "policies": "133502f0a8df/seed-12.policies.pt",
+        "training": "133502f0a8df/seed-12.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 12,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/fe15f882f07b",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-13.metrics.json",
+        "policies": "133502f0a8df/seed-13.policies.pt",
+        "training": "133502f0a8df/seed-13.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 13,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/7370c779dfcc",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-14.metrics.json",
+        "policies": "133502f0a8df/seed-14.policies.pt",
+        "training": "133502f0a8df/seed-14.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 14,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/3df642e653ea",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-15.metrics.json",
+        "policies": "133502f0a8df/seed-15.policies.pt",
+        "training": "133502f0a8df/seed-15.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 15,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/0b9614fe81bf",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-16.metrics.json",
+        "policies": "133502f0a8df/seed-16.policies.pt",
+        "training": "133502f0a8df/seed-16.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 16,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/1d80c4d86636",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-17.metrics.json",
+        "policies": "133502f0a8df/seed-17.policies.pt",
+        "training": "133502f0a8df/seed-17.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 17,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/a67529b5271d",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-18.metrics.json",
+        "policies": "133502f0a8df/seed-18.policies.pt",
+        "training": "133502f0a8df/seed-18.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 18,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "entropy_high",
+      "base": "bases/faeb1d1aa1e6",
+      "factors": {},
+      "files": {
+        "manifest": "133502f0a8df/manifest.json",
+        "metrics": "133502f0a8df/seed-19.metrics.json",
+        "policies": "133502f0a8df/seed-19.policies.pt",
+        "training": "133502f0a8df/seed-19.training.json"
+      },
+      "run_dir": "133502f0a8df",
+      "seed": 19,
+      "trainer": "rl_entropy"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/c17adee6a621",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-0.metrics.json",
+        "policies": "28f747161bc6/seed-0.policies.pt",
+        "training": "28f747161bc6/seed-0.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 0,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/3461bea70384",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-1.metrics.json",
+        "policies": "28f747161bc6/seed-1.policies.pt",
+        "training": "28f747161bc6/seed-1.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 1,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/c87d69b6cbad",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-2.metrics.json",
+        "policies": "28f747161bc6/seed-2.policies.pt",
+        "training": "28f747161bc6/seed-2.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 2,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/faa60166b0de",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-3.metrics.json",
+        "policies": "28f747161bc6/seed-3.policies.pt",
+        "training": "28f747161bc6/seed-3.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 3,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/9e67fd2da8f6",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-4.metrics.json",
+        "policies": "28f747161bc6/seed-4.policies.pt",
+        "training": "28f747161bc6/seed-4.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 4,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/c756cafba992",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-5.metrics.json",
+        "policies": "28f747161bc6/seed-5.policies.pt",
+        "training": "28f747161bc6/seed-5.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 5,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/9a14f8f96812",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-6.metrics.json",
+        "policies": "28f747161bc6/seed-6.policies.pt",
+        "training": "28f747161bc6/seed-6.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 6,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/eb256f142873",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-7.metrics.json",
+        "policies": "28f747161bc6/seed-7.policies.pt",
+        "training": "28f747161bc6/seed-7.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 7,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/9cd640b3e584",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-8.metrics.json",
+        "policies": "28f747161bc6/seed-8.policies.pt",
+        "training": "28f747161bc6/seed-8.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 8,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/c67a20d32af3",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-9.metrics.json",
+        "policies": "28f747161bc6/seed-9.policies.pt",
+        "training": "28f747161bc6/seed-9.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 9,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/69f06b6b0559",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-10.metrics.json",
+        "policies": "28f747161bc6/seed-10.policies.pt",
+        "training": "28f747161bc6/seed-10.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 10,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/f9a3cef3a5a2",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-11.metrics.json",
+        "policies": "28f747161bc6/seed-11.policies.pt",
+        "training": "28f747161bc6/seed-11.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 11,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/ce636d3a5e41",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-12.metrics.json",
+        "policies": "28f747161bc6/seed-12.policies.pt",
+        "training": "28f747161bc6/seed-12.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 12,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/fe15f882f07b",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-13.metrics.json",
+        "policies": "28f747161bc6/seed-13.policies.pt",
+        "training": "28f747161bc6/seed-13.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 13,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/7370c779dfcc",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-14.metrics.json",
+        "policies": "28f747161bc6/seed-14.policies.pt",
+        "training": "28f747161bc6/seed-14.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 14,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/3df642e653ea",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-15.metrics.json",
+        "policies": "28f747161bc6/seed-15.policies.pt",
+        "training": "28f747161bc6/seed-15.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 15,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/0b9614fe81bf",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-16.metrics.json",
+        "policies": "28f747161bc6/seed-16.policies.pt",
+        "training": "28f747161bc6/seed-16.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 16,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/1d80c4d86636",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-17.metrics.json",
+        "policies": "28f747161bc6/seed-17.policies.pt",
+        "training": "28f747161bc6/seed-17.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 17,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/a67529b5271d",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-18.metrics.json",
+        "policies": "28f747161bc6/seed-18.policies.pt",
+        "training": "28f747161bc6/seed-18.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 18,
+      "trainer": "sft_then_rl"
+    },
+    {
+      "arm": "teacher",
+      "base": "bases/faeb1d1aa1e6",
+      "factors": {},
+      "files": {
+        "manifest": "28f747161bc6/manifest.json",
+        "metrics": "28f747161bc6/seed-19.metrics.json",
+        "policies": "28f747161bc6/seed-19.policies.pt",
+        "training": "28f747161bc6/seed-19.training.json"
+      },
+      "run_dir": "28f747161bc6",
+      "seed": 19,
+      "trainer": "sft_then_rl"
+    }
+  ],
+  "save_policies": "checkpoints",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ]
+}

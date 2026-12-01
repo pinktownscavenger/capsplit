@@ -56,6 +56,24 @@ GOLDEN_ARMS = {  # seed-0 metrics of the rloo, hints and sft_then_rl cells; fing
     "853cf62f4f96/seed-0.metrics.json": ("aa537287e0e2aa177e80d2ee4ec25d5ae5eb1d02070d5d01dd9fe6b363660442", 162, 31.269622703894786, 2528.5697265439926),
     "277a8e79a268/seed-0.metrics.json": ("cc6920c55c80ee192c3485630e43e1a083e999f4a0064e2e77d3f516ef111830", 162, 30.61764196593208, 2449.643168252687),
 }
+# The same cells from the same pre-change code (commit 1237311) run on macOS with torch 2.15.0
+# (Python 3.14, numpy 2.5.4): the hints cell's sums differ from Linux/torch 2.8 by ~2.6e-5
+# relative, far beyond float noise in the last bits but with an identical skeleton. The
+# post-change code reproduces these values exactly on that machine.
+GOLDEN_ARMS_DARWIN_TORCH_2_15 = {
+    "9a7b1a4e6bb3/seed-0.metrics.json": ("a5e5bbf8ed2f67117500414bd52242444185f7fcd50f7a4d39a868efa6cc8f9b", 162, 30.671949457505875, 2450.615117158512),
+    "853cf62f4f96/seed-0.metrics.json": ("aa537287e0e2aa177e80d2ee4ec25d5ae5eb1d02070d5d01dd9fe6b363660442", 162, 31.268796403088338, 2528.476456316474),
+    "277a8e79a268/seed-0.metrics.json": ("cc6920c55c80ee192c3485630e43e1a083e999f4a0064e2e77d3f516ef111830", 162, 30.617641989191736, 2449.643169457911),
+}
+
+
+def _golden_arms() -> dict:
+    """The pre-change reference recorded for this platform and torch version (Linux/torch 2.8 otherwise)."""
+    import platform
+
+    if platform.system() == "Darwin" and torch.__version__.split("+")[0] == "2.15.0":
+        return GOLDEN_ARMS_DARWIN_TORCH_2_15
+    return GOLDEN_ARMS
 
 
 def _sha(path: pathlib.Path) -> str:
@@ -82,11 +100,11 @@ def _fingerprint(path: pathlib.Path) -> tuple[str, int, float, float]:
     return hashlib.sha256(skeleton.encode()).hexdigest(), len(floats), math.fsum(floats), weighted
 
 
-def _assert_matches(path: pathlib.Path, golden: tuple[str, int, float, float]) -> None:
+def _assert_matches(path: pathlib.Path, golden: tuple[str, int, float, float], rel: float = 1e-6) -> None:
     skeleton, count, total, weighted = _fingerprint(path)
     assert (skeleton, count) == golden[:2], path.name
-    assert total == pytest.approx(golden[2], rel=1e-6), path.name
-    assert weighted == pytest.approx(golden[3], rel=1e-6), path.name
+    assert total == pytest.approx(golden[2], rel=rel), path.name
+    assert weighted == pytest.approx(golden[3], rel=rel), path.name
 
 
 def _rloo_config(**extra) -> dict:
@@ -124,7 +142,7 @@ def test_dummy_outputs_match_the_pre_change_code(tmp_path):
 
 def test_trained_metrics_match_the_pre_change_code(tmp_path):
     exp = run_experiment(parse_config(ARMS), tmp_path)
-    for rel, golden in GOLDEN_ARMS.items():
+    for rel, golden in _golden_arms().items():
         _assert_matches(exp / rel, golden)
     index = json.loads((exp / "index.json").read_text())
     for run in index["runs"]:
