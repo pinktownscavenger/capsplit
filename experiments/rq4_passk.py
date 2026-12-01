@@ -285,7 +285,10 @@ def write_report(phase2: dict, phase1: dict, out: Path, frozen: bool) -> dict:
     }
     (out / "verdicts.json").write_text(json.dumps(verdicts, indent=2, default=float) + "\n")
     (out / "verdicts.md").write_text(_verdicts_md(verdicts))
-    _figures(out, phases, primary, scores)
+    j_rows = [[name, u.arm, json.dumps(dict(u.factors), sort_keys=True), u.seed, u.step, u.group, i, j0, j1]
+              for name in phases for u in primary[name] for i, (j0, j1) in enumerate(zip(u.j0, u.j1))]
+    _csv(out / "tables" / UNIT_J_CSV, ["phase", "arm", "factors", "seed", "step", "group", "prompt", "j0", "j1"], j_rows)
+    figures_from_tables(out, out / "figures")
     return verdicts
 
 
@@ -327,48 +330,82 @@ def _verdicts_md(v: dict) -> str:
     return "\n".join(lines)
 
 
-def _figures(out: Path, phases: dict, primary: dict, scores: dict) -> None:
+UNIT_J_CSV = "unit_j.csv"
+_VERDICT_KEY = {"phase2": "Q1", "phase1": "Q2"}  # figure order: Phase 2 first, as in write_report
+
+
+def figures_from_tables(report_dir: str | Path, fig_dir: str | Path) -> list[Path]:
+    """Draw both RQ4 figures from a report folder: verdicts.json, tables/units.csv and tables/unit_j.csv.
+
+    `write_report` writes those files and then calls this, so the published docs/rq4 folder redraws
+    the published figures. Without unit_j.csv (per-prompt J0 and J1 of every primary unit) the
+    disagreement figure is skipped.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    report_dir, fig_dir = Path(report_dir), Path(fig_dir)
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    verdicts = json.loads((report_dir / "verdicts.json").read_text())
+    paths = []
+
     fig, ax = plt.subplots(figsize=(7, 3.5))
     width = 0.38
-    for i, name in enumerate(phases):
-        cells = _all_cells(scores[name]["per_cell"])
+    for i, (name, key) in enumerate(_VERDICT_KEY.items()):
+        cells = verdicts[key]["per_cell"]
         values = [cells[c]["primary"] if cells[c]["primary"] is not None else np.nan for c in CELLS]
         ax.bar(np.arange(len(CELLS)) + (i - 0.5) * width, values, width,
-               label=f"{name} ({scores[name]['n_units']} units)")
+               label=f"{name} ({verdicts[key]['n_units']} units)")
     ax.axhline(AGREEMENT_LINE, ls="--", color="grey", lw=0.8)
     ax.set(xticks=range(len(CELLS)), xticklabels=[c.replace("_", "\n") for c in CELLS], ylim=(0, 1.05),
            ylabel="primary agreement", title="pass@k rule against the 2x2 label (primary units)")
     ax.legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(out / "figures/agreement_by_cell.png", dpi=150)
+    paths.append(fig_dir / "agreement_by_cell.png")
+    fig.savefig(paths[-1], dpi=150)
     plt.close(fig)
 
+    j_path = report_dir / "tables" / UNIT_J_CSV
+    if not j_path.exists():
+        print(f"skipped disagreement_examples.png: {j_path} is missing (run `score` on the raw results to write it)",
+              file=sys.stderr)
+        return paths
+    key_of = ("phase", "arm", "factors", "seed", "step", "group")
+    js: dict = {}
+    with j_path.open(newline="") as handle:
+        for r in csv.DictReader(handle):
+            j0, j1 = js.setdefault(tuple(r[k] for k in key_of), ([], []))
+            j0.append(float(r["j0"]))
+            j1.append(float(r["j1"]))
     examples = []
-    for name, ph in phases.items():
-        for u, rule in zip(primary[name], scores[name]["rules"]):
-            agree = (rule == "capability" and u.label == "capability") or (rule == "sharpening" and u.label != "capability")
+    with (report_dir / "tables" / "units.csv").open(newline="") as handle:
+        for u in csv.DictReader(handle):
+            rule, label = u["rule"], u["label"]
+            agree = (rule == "capability" and label == "capability") or (rule == "sharpening" and label != "capability")
             if not agree:
-                examples.append((name, ph["ks"], u, rule))
+                examples.append((u, js[tuple(u[k] for k in key_of)]))
     examples = examples[:3]
+    ks_of = verdicts["settings"]["ks"]
     fig, axes = plt.subplots(1, max(len(examples), 1), figsize=(4 * max(len(examples), 1), 3.2), squeeze=False)
-    for ax, (name, ks, u, rule) in zip(axes[0], examples):
-        ax.plot(ks, passk_curve(u.j0, ks), "o-", label="base")
-        ax.plot(ks, passk_curve(u.j1, ks), "s-", label="trained")
+    for ax, (u, (j0, j1)) in zip(axes[0], examples):
+        ks = ks_of[u["phase"]]
+        ax.plot(ks, passk_curve(j0, ks), "o-", label="base")
+        ax.plot(ks, passk_curve(j1, ks), "s-", label="trained")
         ax.axvline(K_LARGE, ls=":", color="grey")
-        ax.set(xscale="log", xlabel="k", ylabel="mean pass@k", title=f"{name} {u.arm} seed {u.seed}\nrule {rule}, label {u.label}")
+        ax.set(xscale="log", xlabel="k", ylabel="mean pass@k",
+               title=f"{u['phase']} {u['arm']} seed {u['seed']}\nrule {u['rule']}, label {u['label']}")
         ax.title.set_fontsize(8)
         ax.legend(fontsize=7)
     if not examples:
         axes[0][0].text(0.5, 0.5, "no disagreeing units", ha="center", va="center")
         axes[0][0].set_axis_off()
     fig.tight_layout()
-    fig.savefig(out / "figures/disagreement_examples.png", dpi=150)
+    paths.append(fig_dir / "disagreement_examples.png")
+    fig.savefig(paths[-1], dpi=150)
     plt.close(fig)
+    return paths
 
 
 # ----------------------------------------------------------------------------- SRR / NDR (unverified)

@@ -328,6 +328,13 @@ def _tables(res: dict, tab: Path) -> None:
         write_csv(tab / "kl_ratio.csv", list(res["kl_ratio"][0]), [list(r.values()) for r in res["kl_ratio"]])
 
 
+def figures_from_published(tail_dir: str | Path, fig_dir: str | Path) -> list[Path]:
+    """Redraw the tail figures from a published tail.json (the `res` that `build_tail_report` wrote)."""
+    fig_dir = Path(fig_dir)
+    _figures(json.loads((Path(tail_dir) / "tail.json").read_text()), fig_dir)
+    return sorted(fig_dir.glob("*.png"))
+
+
 def _figures(res: dict, fig: Path) -> None:
     plt = _plt()
     if plt is None:

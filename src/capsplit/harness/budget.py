@@ -45,6 +45,7 @@ Outputs (in `out_dir`, default `<results_dir>/budget_curve/`)::
 """
 from __future__ import annotations
 
+import csv
 import json
 import math
 from collections import defaultdict
@@ -430,31 +431,98 @@ def build_budget_curve(
 
 
 def _figures(runs: list, results: list, infos: list, fig_dir: Path) -> list[Path]:
-    plt = _plt()
     by_arm: dict = defaultdict(lambda: defaultdict(list))
     for run, res, info in zip(runs, results, infos):
         if "skip" not in res:
             by_arm[run["arm"]][_fkey(run["factors"])].append((res, info))
+    return _draw(_levels(by_arm), fig_dir)
+
+
+def _levels(by_arm: Mapping[str, Mapping[str, list]]) -> dict:
+    """What one figure panel row draws: {arm: {fkey: level}} from each seed's (result, N_train info).
+
+    A level holds the budgets `ns`, the group order `groups`, and per group the seed-by-N arrays
+    `rel` and `cap` plus the seed-mean `total`; `n_train` is the seed mean of the logged N_train
+    (None when no seed logged it). `figures_from_published` builds the same thing from the CSV.
+    """
+    out: dict = {}
+    for arm, levels in by_arm.items():
+        out[arm] = {}
+        for fkey, items in levels.items():
+            nts = [i["value"] for _, i in items if i["value"] is not None]
+            out[arm][fkey] = {
+                "ns": items[0][0]["ns"],
+                "groups": list(items[0][0]["groups"]),
+                "curves": {
+                    g: {
+                        "rel": np.array([res["groups"][g]["rel"] for res, _ in items]),
+                        "cap": np.array([res["groups"][g]["cap"] for res, _ in items]),
+                        "total": float(np.mean([res["groups"][g]["total"] for res, _ in items])),
+                    }
+                    for g in items[0][0]["groups"]
+                },
+                "n_train": float(np.mean(nts)) if nts else None,
+            }
+    return out
+
+
+def figures_from_published(out_dir: str | Path, fig_dir: str | Path) -> list[Path]:
+    """Redraw the budget figures from a published budget-curve folder (budget_curve.csv, summary.json)."""
+    out_dir = Path(out_dir)
+    curves: dict = {}  # (arm, fkey) -> {seed: {group: {"ns", "rel", "cap", "total"}}}
+    with (out_dir / "budget_curve.csv").open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            seeds = curves.setdefault((row["arm"], row["factors"]), {})
+            cur = seeds.setdefault(int(row["seed"]), {}).setdefault(
+                row["group"], {"ns": [], "rel": [], "cap": [], "total": float(row["total"])}
+            )
+            cur["ns"].append(int(row["N"]))
+            cur["rel"].append(float(row["rel"]))
+            cur["cap"].append(float(row["cap"]))
+    n_train = {
+        (e["arm"], e["factors"]): e["n_train"]["mean"]
+        for e in json.loads((out_dir / "summary.json").read_text())["entries"]
+    }
+    levels: dict = {}
+    for (arm, fkey), seeds in curves.items():
+        groups = list(next(iter(seeds.values())))
+        levels.setdefault(arm, {})[fkey] = {
+            "ns": next(iter(seeds.values()))[groups[0]]["ns"],
+            "groups": groups,
+            "curves": {
+                g: {
+                    "rel": np.array([s[g]["rel"] for s in seeds.values()]),
+                    "cap": np.array([s[g]["cap"] for s in seeds.values()]),
+                    "total": float(np.mean([s[g]["total"] for s in seeds.values()])),
+                }
+                for g in groups
+            },
+            "n_train": n_train.get((arm, fkey)),
+        }
+    return _draw(levels, Path(fig_dir))
+
+
+def _draw(by_arm: Mapping[str, Mapping[str, dict]], fig_dir: Path) -> list[Path]:
+    plt = _plt()
     paths = []
     for arm, levels in by_arm.items():
-        first = next(iter(levels.values()))[0][0]
-        panels = _train_heldout_panels(list(first["groups"]))
+        first = next(iter(levels.values()))
+        panels = _train_heldout_panels(first["groups"])
         fig, axes = plt.subplots(
             len(levels), len(panels), figsize=(3.2 * len(panels), 2.6 * len(levels)), squeeze=False, sharex=True
         )
-        for r, (fkey, items) in enumerate(levels.items()):
-            ns = items[0][0]["ns"]
-            nts = [i["value"] for _, i in items if i["value"] is not None]
+        for r, (fkey, level) in enumerate(levels.items()):
+            ns = level["ns"]
             for col, g in enumerate(panels):
                 ax = axes[r][col]
+                cur = level["curves"][g]
                 for name, color in (("rel", _SERIES[0]), ("cap", _SERIES[1])):
-                    vals = np.array([res["groups"][g][name] for res, _ in items])
+                    vals = cur[name]
                     ax.fill_between(ns, vals.min(axis=0), vals.max(axis=0), color=color, alpha=0.2, linewidth=0)
                     ax.plot(ns, vals.mean(axis=0), color=color, label=name)
-                total = float(np.mean([res["groups"][g]["total"] for res, _ in items]))
-                ax.axhline(total, color="#52514e", linestyle=":", linewidth=1, label="total")
-                if nts:
-                    ax.axvline(float(np.mean(nts)), color="#0b0b0b", linestyle="--", linewidth=1, label="N_train")
+                ax.axhline(cur["total"], color="#52514e", linestyle=":", linewidth=1, label="total")
+                if level["n_train"] is not None:
+                    ax.axvline(level["n_train"], color="#0b0b0b", linestyle="--", linewidth=1, label="N_train")
                 ax.set_xscale("log", base=2)
                 ax.set_title(f"{g}\n{fkey}", fontsize=8)
                 if r == len(levels) - 1:

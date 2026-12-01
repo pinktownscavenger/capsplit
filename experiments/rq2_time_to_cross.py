@@ -518,7 +518,8 @@ def report(root: str = "results", out: str | None = None) -> dict:
                 "quick_runs_used": any(_is_quick(d) for d in dirs.values()),
                 "runs": {k: str(v) if v else None for k, v in dirs.items()}}
 
-    _figures(out_dir, by_lr, groups, arm_b)
+    _write_traces(out_dir / "tables" / TRACES_CSV, arm_b)
+    figures_from_tables(out_dir / "tables", out_dir / "figures")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "verdicts.json").write_text(json.dumps(verdicts, indent=2, default=float) + "\n")
     (out_dir / "verdicts.md").write_text(_verdicts_md(verdicts))
@@ -540,16 +541,54 @@ def _verdicts_md(v: dict) -> str:
     return "\n".join(lines)
 
 
-def _figures(out_dir: pathlib.Path, by_lr: dict, groups: dict, arm_b: list) -> None:
+TRACES_CSV = "arm_b_traces.csv"
+
+
+def _show_lr(lrs) -> float:
+    """The arm B learning rate whose traces are drawn and published: the one closest to 1."""
+    return min(lrs, key=lambda x: abs(x - 1.0))
+
+
+def _write_traces(path: pathlib.Path, arm_b: list) -> None:
+    """Median over draws of q(rare)/q0(rare) at every update, at the shown lr: one column per (world, ratio).
+
+    This is the only arm B data the traces figure reads, so the figure can be redrawn without the raw runs.
+    """
+    lr_show = _show_lr({float(r["lr"]) for r in arm_b})
+    columns, series = [], []
+    for r in sorted(arm_b, key=lambda r: (str(r["world"]), -float(r["ratio"]))):
+        if float(r["lr"]) == lr_show:
+            columns.append(f"{r['world']}:{float(r['ratio'])!r}")
+            series.append(np.median(r["q_rare"].astype(float) / r["q0_rare"][:, None], axis=0))
+    length = max((len(x) for x in series), default=0)
+    rows = [[t] + [repr(float(x[t])) if t < len(x) else "" for x in series] for t in range(length)]
+    _write_csv(path, ["update", *columns], rows)
+
+
+def _read_rows(path: pathlib.Path) -> list[dict]:
+    with path.open(newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def figures_from_tables(table_dir: pathlib.Path, fig_dir: pathlib.Path) -> list[pathlib.Path]:
+    """Draw the three RQ2 figures from the report tables (arm_a.csv, robust.csv, arm_b.csv, arm_b_traces.csv).
+
+    The report writes these tables and then calls this, so the published tables in docs/rq2/tables
+    redraw the published figures. A missing traces table skips that one figure.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig_dir = out_dir / "figures"
+    table_dir, fig_dir = pathlib.Path(table_dir), pathlib.Path(fig_dir)
     fig_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
 
     # Arm A: measured points, the integral, and the R1 min-max band.
+    by_lr: dict = {}
+    for r in _read_rows(table_dir / "arm_a.csv"):
+        by_lr.setdefault(float(r["lr"]), []).append(r)
     fig, ax = plt.subplots(figsize=(6, 4.5))
     for lr, runs in sorted(by_lr.items()):
         runs = sorted(runs, key=lambda r: float(r["q0_target"]))
@@ -559,11 +598,9 @@ def _figures(out_dir: pathlib.Path, by_lr: dict, groups: dict, arm_b: list) -> N
         dense = np.logspace(np.log10(min(float(r["q0"]) for r in runs)), np.log10(max(float(r["q0"]) for r in runs)), 100)
         ax.plot(dense, [integral_time(q, 8, lr, LINE) for q in dense], "-", lw=1, alpha=0.6, label=f"integral, lr={lr:g}")
     r1: dict = {}
-    for (condition, _draw, _h), runs in groups.items():
-        if condition == "R1":
-            for r in runs:
-                if int(r["updates"]) >= 0:
-                    r1.setdefault(float(r["q0_target"]), []).append(int(r["updates"]))
+    for r in _read_rows(table_dir / "robust.csv"):
+        if r["condition"] == "R1" and int(r["updates"]) >= 0:
+            r1.setdefault(float(r["q0_target"]), []).append(int(r["updates"]))
     if r1:
         qs = sorted(r1)
         ax.fill_between(qs, [min(r1[q]) for q in qs], [max(r1[q]) for q in qs], alpha=0.2, label="R1 noise draws, min-max")
@@ -571,11 +608,13 @@ def _figures(out_dir: pathlib.Path, by_lr: dict, groups: dict, arm_b: list) -> N
            title="Arm A: time to cross")
     ax.legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(fig_dir / "arm_a_loglog.png", dpi=150)
+    paths.append(fig_dir / "arm_a_loglog.png")
+    fig.savefig(paths[-1], dpi=150)
     plt.close(fig)
 
     # Arm B: fraction crossing (primary rule), one panel per lr; rows are worlds, columns ratios.
-    worlds = sorted({str(r["world"]) for r in arm_b})
+    arm_b = _read_rows(table_dir / "arm_b.csv")
+    worlds = sorted({r["world"] for r in arm_b})
     ratios = sorted({float(r["ratio"]) for r in arm_b}, reverse=True)
     lrs = sorted({float(r["lr"]) for r in arm_b})
     fig, axes = plt.subplots(1, len(lrs), figsize=(3.2 * len(lrs) + 1, 2.8), squeeze=False)
@@ -583,7 +622,7 @@ def _figures(out_dir: pathlib.Path, by_lr: dict, groups: dict, arm_b: list) -> N
         grid = np.full((len(worlds), len(ratios)), np.nan)
         for r in arm_b:
             if float(r["lr"]) == lr:
-                grid[worlds.index(str(r["world"])), ratios.index(float(r["ratio"]))] = float((r["crossed_primary"] >= 0).mean())
+                grid[worlds.index(r["world"]), ratios.index(float(r["ratio"]))] = float(r["fraction_crossing_primary"])
         image = ax.imshow(grid, vmin=0, vmax=1, cmap="viridis", aspect="auto")
         ax.set(xticks=range(len(ratios)), xticklabels=[f"{x:g}" for x in ratios], yticks=range(len(worlds)),
                yticklabels=worlds, xlabel="q0(rare) / q0(common)", title=f"lr = {lr:g}")
@@ -591,23 +630,37 @@ def _figures(out_dir: pathlib.Path, by_lr: dict, groups: dict, arm_b: list) -> N
             if not np.isnan(value):
                 ax.text(j, i, f"{value:.2f}", ha="center", va="center", color="w" if value < 0.5 else "k", fontsize=8)
     fig.colorbar(image, ax=axes[0].tolist(), label="fraction crossing 10 x q0(rare)")
-    fig.savefig(fig_dir / "arm_b_fraction.png", dpi=150, bbox_inches="tight")
+    paths.append(fig_dir / "arm_b_fraction.png")
+    fig.savefig(paths[-1], dpi=150, bbox_inches="tight")
     plt.close(fig)
 
     # Arm B: median q(rare)/q0(rare) over updates, at the lr closest to 1.
-    lr_show = min(lrs, key=lambda x: abs(x - 1.0))
+    traces_path = table_dir / TRACES_CSV
+    if not traces_path.exists():
+        print(f"skipped arm_b_traces.png: {traces_path} is missing (run `report` on the raw arm-b runs to write it)",
+              file=sys.stderr)
+        return paths
+    lr_show = _show_lr(lrs)
+    with traces_path.open(newline="") as handle:
+        reader = csv.reader(handle)
+        header = next(reader)
+        columns = list(zip(*reader)) if header else []
+    traces: dict = {}  # world -> [(ratio, values)] in column order (descending ratio)
+    for name, values in zip(header[1:], columns[1:]):
+        world, ratio = name.split(":")
+        traces.setdefault(world, []).append((float(ratio), np.array([float(v) for v in values if v != ""])))
     fig, axes = plt.subplots(1, len(worlds), figsize=(4 * len(worlds), 3.2), squeeze=False)
     for ax, world in zip(axes[0], worlds):
-        for r in sorted(arm_b, key=lambda r: -float(r["ratio"])):
-            if str(r["world"]) == world and float(r["lr"]) == lr_show:
-                rel = r["q_rare"].astype(float) / r["q0_rare"][:, None]
-                ax.plot(np.median(rel, axis=0), label=f"ratio {float(r['ratio']):g}")
+        for ratio, values in traces.get(world, []):
+            ax.plot(values, label=f"ratio {ratio:g}")
         ax.axhline(CROSS_FACTOR, ls="--", color="grey", lw=0.8)
         ax.set(yscale="log", xlabel="update", ylabel="median q(rare) / q0(rare)", title=f"{world}, lr = {lr_show:g}")
         ax.legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(fig_dir / "arm_b_traces.png", dpi=150)
+    paths.append(fig_dir / "arm_b_traces.png")
+    fig.savefig(paths[-1], dpi=150)
     plt.close(fig)
+    return paths
 
 
 # ----------------------------------------------------------------------------- command line
