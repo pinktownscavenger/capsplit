@@ -59,7 +59,7 @@ __all__ = ["SFTThenRL", "phase_seeds", "split_budget"]
 _KNOWN_PARAMS = {"sft_fraction", "sft", "rl", "rl_type"}
 # Params understood by the RLOO family (rloo, grpo, rl_entropy), which does not validate itself.
 _RLOO_FAMILY = {"rloo", "grpo", "rl_entropy"}
-_RLOO_PARAMS = {"group", "lr", "betas", "entropy_coef", "prompts_per_update", "only_tags", "eps"}
+_RLOO_PARAMS = {"group", "lr", "betas", "entropy_coef", "entropy_until", "prompts_per_update", "only_tags", "eps", "log_routes"}
 _NOT_RL = {"sft", "none", "sft_then_rl"}
 
 

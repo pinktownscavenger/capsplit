@@ -250,3 +250,54 @@ def test_grid_example_outputs_unchanged(tmp_path):
         for p in tmp_path.rglob("seed-*.json")
     }
     assert got == GRID_EXAMPLE_HASHES
+
+
+# ---------------------------------------------------------------- Task 5: config generator
+
+import json  # noqa: E402
+
+import rq3_phase1  # noqa: E402
+from capsplit.harness.config import parse_config  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_make_config_is_valid():
+    cfg = parse_config(rq3_phase1.make_config())
+    assert [a.name for a in cfg.arms] == ["none", "rloo", "entropy_low", "entropy_high", "teacher"]
+    assert cfg.seeds == tuple(range(20)) and cfg.budget == 400
+    assert cfg.checkpoints == (0, 25, 50, 100, 200, 300, 400)
+
+
+def test_config_prompts_and_demos():
+    data = rq3_phase1.make_config()
+    variants = data["task"]["params"]["variants"]
+    assert [(v["tags"]["overlap"], v["tags"]["q0_level"]) for v in variants] == [
+        ("0", "unseen"), ("0", "seen"), ("2", "unseen"), ("2", "seen"), ("4", "unseen"), ("4", "seen")
+    ]
+    routes = data["base"]["params"]["routes"]
+    for v, r in zip(variants, routes):
+        assert v["demos"] == [r["rare"]]
+    assert [r["q0_rare"] for r in routes] == [2.3e-5, 2.3e-4] * 3
+
+
+def test_entropy_and_teacher_switch_off_at_200():
+    arms = {a["name"]: a for a in rq3_phase1.make_config()["arms"]}
+    assert arms["entropy_low"]["params"]["entropy_until"] == 200
+    assert arms["entropy_high"]["params"]["entropy_coef"] == 0.1
+    assert arms["teacher"]["params"]["sft_fraction"] == 0.5
+    assert all(arms[a]["params"].get("log_routes") or arms[a]["params"].get("rl", {}).get("log_routes")
+               for a in ("rloo", "entropy_low", "entropy_high", "teacher"))
+
+
+def test_committed_config_matches_generator():
+    assert json.loads((ROOT / "configs" / "rq3_grid.json").read_text()) == rq3_phase1.make_config()
+
+
+def test_sft_then_rl_passes_new_rl_params():
+    task, base = make("D0", 2.3e-4)
+    policy, _ = base.build(task, seed=0)
+    trainer = TRAINERS.create("sft_then_rl", sft_fraction=0.5, sft={"lr": 0.1, "only_tags": None},
+                              rl={"group": 4, "lr": 0.1, "log_routes": True, "entropy_until": 1})
+    trainer.train(policy, task, 4, 0, [0], [2, 4], lambda *args, **kwargs: None)
+    assert "route_samples_by_checkpoint" in trainer.training_log()["prompts"]["0"]
