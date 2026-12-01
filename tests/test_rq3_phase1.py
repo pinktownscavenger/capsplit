@@ -152,7 +152,6 @@ def test_entropy_until_switches_off_midway():
 
 # ---------------------------------------------------------------- Task 4: per-route sample counts
 
-import hashlib  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 from capsplit.harness.interfaces import Rollout  # noqa: E402
@@ -221,35 +220,39 @@ def test_rloo_log_routes_off_by_default():
     assert "route_samples_by_checkpoint" not in trainer.training_log()["prompts"]["0"]
 
 
-# sha256 of every seed file `configs/grid_example.json` wrote at commit 5fdbac8 (before any RQ3
-# Phase 1 code change), with this repo's .venv. Metrics and training logs must stay identical.
-GRID_EXAMPLE_HASHES = {
-    "grid_example/1b26751f7214/seed-0.metrics.json": "b5a5d0690d4988fbeabc39433c38435b0e92cf64b26aa0199f521974a18e3db3",
-    "grid_example/1b26751f7214/seed-1.metrics.json": "b6c9bffaba3a22a60b27c3195126a3c4c014bec2be36a1db128912914b724625",
-    "grid_example/1b26751f7214/seed-2.metrics.json": "83304a2e72e1bd2c9bd11931cabafe524afb8f2eb70f846375db974f125daaf9",
-    "grid_example/2bdac1c67ab4/seed-0.metrics.json": "19331587865e4a62e19f8fb45871a1848d2769db93028dfa07a137cf6d766cfb",
-    "grid_example/2bdac1c67ab4/seed-0.training.json": "e14b179f83adb89885d04343d5c780efcc14cd3a22ebadd1cf00baac2c85711f",
-    "grid_example/2bdac1c67ab4/seed-1.metrics.json": "c3a3148672f6bcd84549a6d1728d9b3dc5c4538cbe494b3745f300d35e6498d0",
-    "grid_example/2bdac1c67ab4/seed-1.training.json": "6fc02658bd6bcb469c77c1a15929824081f8eb38c123d631748612831d6a72fe",
-    "grid_example/2bdac1c67ab4/seed-2.metrics.json": "e8c126914765ce938973b249e746fcf7e72e4f8ab78745851f410e3c27d9903e",
-    "grid_example/2bdac1c67ab4/seed-2.training.json": "20a356c8a488c20fd62e6f55c39fbfdaa4f31736fb0d4e739243090af5caaf83",
-    "grid_example/6d8cca421e14/seed-0.metrics.json": "34e6ec868c55e78c42d56700121bfcb16df338ef1ea70f7787c15317255ec99e",
-    "grid_example/6d8cca421e14/seed-1.metrics.json": "bda70832ac4fdba1672b6e14f776c2850e6a588a1991f1ebb3d38f762f40f674",
-    "grid_example/6d8cca421e14/seed-2.metrics.json": "a1d0f5f94fb38a85076a6b38e1aeea23e906da10e98b41466fe7abc5782d322a",
+# Fingerprints of every seed file `configs/grid_example.json` wrote at commit 5fdbac8 (before any
+# RQ3 Phase 1 code change), from test_harness_seed_streams: sha256 of the JSON with each finite
+# float replaced by a placeholder, the float count, their sum and a position-weighted sum.
+# Computed floats differ in their last bits across platforms and Python versions, so exact
+# bytes can't be compared; the skeleton and counts must match exactly and the sums at rel 1e-6.
+# Recorded on macOS (torch 2.15.0, Python 3.14); CI runs Linux (torch 2.8.0, Python 3.10/3.12).
+GRID_EXAMPLE_FINGERPRINTS = {
+    "grid_example/1b26751f7214/seed-0.metrics.json": ('e05013efb285fbbdac194cecbcbf8831f0d5662825736e99c411fb41cae3777c', 1464, 1252.261190128634, 934231.9883989883),
+    "grid_example/1b26751f7214/seed-1.metrics.json": ('6f0ae6211d54bd8a139a8e93af585911cae2f61d925cf58428cb29e8705e4118', 1464, 1252.0218726787004, 934037.671968975),
+    "grid_example/1b26751f7214/seed-2.metrics.json": ('702be77b5bbaedf953b994df9685c09213f956400a1a5935e8bb6a122d445f43', 1464, 1254.4292888975676, 935835.3455504043),
+    "grid_example/2bdac1c67ab4/seed-0.metrics.json": ('d5f0df157fc176c4ccccdb622a9c11a8050aa2d3e78b49160c3f9bb217f297bd', 1464, 1395.3954573710062, 1078864.6677057876),
+    "grid_example/2bdac1c67ab4/seed-0.training.json": ('31c7a3df9abfc292f4a76a10894755c0e21ace9fe8ef62ef0a2e6951fe254cf5', 0, 0.0, 0.0),
+    "grid_example/2bdac1c67ab4/seed-1.metrics.json": ('6157a80e654bf1a623a279468cf54c0ffac760e059f887d6eb0e25657cd2590b', 1464, 1400.568419243572, 1082795.1932431655),
+    "grid_example/2bdac1c67ab4/seed-1.training.json": ('a6010dbddcf17e9406a152e0f288dc4133e5da1125b028eb30254d9d6ef0df91', 0, 0.0, 0.0),
+    "grid_example/2bdac1c67ab4/seed-2.metrics.json": ('29c47b8f9fb5cdcb6b94ea9f5983367f2b1eceb2eee4f5145ff2ec90ae507504', 1464, 1400.8462226308461, 1082866.5224414996),
+    "grid_example/2bdac1c67ab4/seed-2.training.json": ('26e8fa6f5bdbe754d784982d47267921db18a5b31bd4fb6e30adb81087f08908', 0, 0.0, 0.0),
+    "grid_example/6d8cca421e14/seed-0.metrics.json": ('631becc9e3a25049cdc71466aeb72a675e6f83d455da5a72659a84074682f7d7', 1464, 1397.413457807951, 1080534.268200269),
+    "grid_example/6d8cca421e14/seed-1.metrics.json": ('e27aa345b280c6200016bc07236e57a9e69396eb844226b44a38d21001c40af3', 1464, 1401.6506873535845, 1083679.0268168445),
+    "grid_example/6d8cca421e14/seed-2.metrics.json": ('dc1bc7029042e31b8c97da51c0222e1f19cbf8864adf0ffb356bfd16310f8fac', 1464, 1402.1168571910193, 1083989.6838344708),
 }
 
 
 @pytest.mark.slow
 def test_grid_example_outputs_unchanged(tmp_path):
     from capsplit.harness.runner import run_experiment
+    from test_harness_seed_streams import _assert_matches
 
     root = Path(__file__).resolve().parents[1]
     run_experiment(str(root / "configs" / "grid_example.json"), out_root=str(tmp_path))
-    got = {
-        str(p.relative_to(tmp_path)): hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in tmp_path.rglob("seed-*.json")
-    }
-    assert got == GRID_EXAMPLE_HASHES
+    written = {str(p.relative_to(tmp_path)) for p in tmp_path.rglob("seed-*.json")}
+    assert written == set(GRID_EXAMPLE_FINGERPRINTS)
+    for rel, golden in GRID_EXAMPLE_FINGERPRINTS.items():
+        _assert_matches(tmp_path / rel, golden)
 
 
 # ---------------------------------------------------------------- Task 5: config generator
