@@ -224,8 +224,11 @@ def test_rloo_log_routes_off_by_default():
 # RQ3 Phase 1 code change), from test_harness_seed_streams: sha256 of the JSON with each finite
 # float replaced by a placeholder, the float count, their sum and a position-weighted sum.
 # Computed floats differ in their last bits across platforms and Python versions, so exact
-# bytes can't be compared; the skeleton and counts must match exactly and the sums at rel 1e-6.
+# bytes can't be compared; the skeleton and counts must match exactly and the sums at rel 1e-4.
 # Recorded on macOS (torch 2.15.0, Python 3.14); CI runs Linux (torch 2.8.0, Python 3.10/3.12).
+# Observed environment drift in these sums: Linux/Python 3.12 within 1e-6, Linux/Python 3.10 about
+# 5e-6 (CI run 46575582556); the seed-streams hints cell drifts 2.6e-5 between macOS and Linux.
+# A real change to a default trainer or the split moves the sums far more than 1e-4.
 GRID_EXAMPLE_FINGERPRINTS = {
     "grid_example/1b26751f7214/seed-0.metrics.json": ('e05013efb285fbbdac194cecbcbf8831f0d5662825736e99c411fb41cae3777c', 1464, 1252.261190128634, 934231.9883989883),
     "grid_example/1b26751f7214/seed-1.metrics.json": ('6f0ae6211d54bd8a139a8e93af585911cae2f61d925cf58428cb29e8705e4118', 1464, 1252.0218726787004, 934037.671968975),
@@ -252,7 +255,7 @@ def test_grid_example_outputs_unchanged(tmp_path):
     written = {str(p.relative_to(tmp_path)) for p in tmp_path.rglob("seed-*.json")}
     assert written == set(GRID_EXAMPLE_FINGERPRINTS)
     for rel, golden in GRID_EXAMPLE_FINGERPRINTS.items():
-        _assert_matches(tmp_path / rel, golden)
+        _assert_matches(tmp_path / rel, golden, rel=1e-4)
 
 
 # ---------------------------------------------------------------- Task 5: config generator

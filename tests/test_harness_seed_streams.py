@@ -100,11 +100,11 @@ def _fingerprint(path: pathlib.Path) -> tuple[str, int, float, float]:
     return hashlib.sha256(skeleton.encode()).hexdigest(), len(floats), math.fsum(floats), weighted
 
 
-def _assert_matches(path: pathlib.Path, golden: tuple[str, int, float, float]) -> None:
+def _assert_matches(path: pathlib.Path, golden: tuple[str, int, float, float], rel: float = 1e-6) -> None:
     skeleton, count, total, weighted = _fingerprint(path)
     assert (skeleton, count) == golden[:2], path.name
-    assert total == pytest.approx(golden[2], rel=1e-6), path.name
-    assert weighted == pytest.approx(golden[3], rel=1e-6), path.name
+    assert total == pytest.approx(golden[2], rel=rel), path.name
+    assert weighted == pytest.approx(golden[3], rel=rel), path.name
 
 
 def _rloo_config(**extra) -> dict:
