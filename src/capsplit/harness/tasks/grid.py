@@ -16,7 +16,10 @@ RL framing:
 * **Solution identity**: the loop-erased visited path (`worlds.loop_erased`), so two action
   sequences that reach the goal along the same route (with different stalls or detours that
   are erased) are the same solution. `table(pid)` is `compile_grid(world, phi=loop_erased)`.
-* **Demonstrations**: every shortest route, as action sequences, in sorted order.
+* **Demonstrations**: every shortest route, as action sequences, in sorted order, unless the
+  variant gives `demos` (a list of shortest routes as cell lists), which are used as given.
+* **Extra tags**: a variant's optional `tags` dict is merged into `Prompt.tags` (it may not set
+  `difficulty` or `split`, which have their own keys).
 
 Default variants (n=4, H=8): two easy and two hard prompts, train and held-out, with
 different starts, goals and walls. Their difficulty is only a tag here; the base recipe
@@ -41,7 +44,7 @@ DEFAULT_VARIANTS: tuple = (
     {"start": (3, 0), "goal": (0, 3), "walls": ((1, 2),), "difficulty": "easy", "split": "heldout"},
     {"start": (3, 0), "goal": (0, 3), "walls": ((1, 1), (2, 2)), "difficulty": "hard", "split": "heldout"},
 )
-_VARIANT_KEYS = {"start", "goal", "walls", "difficulty", "split"}
+_VARIANT_KEYS = {"start", "goal", "walls", "difficulty", "split", "tags", "demos"}
 
 
 def _cell(value: Any) -> tuple:
@@ -58,7 +61,7 @@ class GridTask(Task):
         variants = DEFAULT_VARIANTS if variants is None else variants
         if not variants:
             raise ValueError("grid task needs at least one variant")
-        worlds, prompts = [], []
+        worlds, prompts, demos = [], [], []
         for i, v in enumerate(variants):
             unknown = set(v) - _VARIANT_KEYS
             if unknown:
@@ -74,10 +77,24 @@ class GridTask(Task):
             if distance is None or distance > self.horizon:
                 raise ValueError(f"variant {i}: goal not reachable within H={self.horizon} steps")
             tags = {k: str(v[k]) for k in ("difficulty", "split") if k in v}
+            extra = dict(v.get("tags") or {})
+            if set(extra) & {"difficulty", "split"}:
+                raise ValueError(f"variant {i}: tags may not set 'difficulty' or 'split'; use the variant keys")
+            tags.update({str(k): str(val) for k, val in extra.items()})
+            if "demos" in v:
+                routes = set(shortest_routes(world))
+                given = [tuple(_cell(c) for c in r) for r in v["demos"]]
+                bad = [r for r in given if r not in routes]
+                if bad:
+                    raise ValueError(f"variant {i}: demos {bad} are not shortest routes")
+                demos.append(tuple(_route_actions(r) for r in given))
+            else:
+                demos.append(None)
             worlds.append(world)
             prompts.append(Prompt(i, (self.n, world.start, world.goal, tuple(sorted(walls))), tags))
         self.worlds: tuple = tuple(worlds)
         self._prompts = tuple(prompts)
+        self._demos: tuple = tuple(demos)
         self._cache: dict = {}
 
     # ------------------------------------------------------------------ Task API
@@ -119,6 +136,8 @@ class GridTask(Task):
         return None
 
     def demonstrations(self, prompt_id: int) -> Sequence[tuple]:
+        if self._demos[prompt_id] is not None:
+            return self._demos[prompt_id]
         key = ("demos", prompt_id)
         if key not in self._cache:
             world = self.worlds[prompt_id]
