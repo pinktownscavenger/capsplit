@@ -2,13 +2,26 @@
 
 Frozen constants live at the top of this file.
 
-    python experiments/rq3_phase1.py config     # write configs/rq3_grid.json
+    python experiments/rq3_phase1.py config                                  # write configs/rq3_grid.json
+    python -m capsplit.harness run configs/rq3_grid.json --out results --workers 8
+    python experiments/rq3_phase1.py report --results results/rq3_grid       # docs/rq3/
+    python experiments/rq3_phase1.py pilot --results <pilot results folder>
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+import torch
+
+from capsplit.engine import solution_probs, trajectory_probs
+from capsplit.harness.tasks.grid import GridTask, shortest_routes
+from capsplit.harness.trainers.rl import route_key
 
 # Each layout: (walls, common route, rare route). Both routes are the only shortest routes;
 # they share their first k moves (k = 0, 2, 4). D0 is RQ2's W3.
@@ -91,6 +104,329 @@ def make_config(seeds=SEEDS, name: str = "rq3_grid", lr: float | None = None, bu
     }
 
 
+# ---------------------------------------------------------------------------- analysis
+
+class Row(NamedTuple):
+    """One (arm, seed, prompt, checkpoint): exact q of the rare and common routes, and how many
+    correct rare-route episodes the arm had sampled up to that checkpoint (0 for SFT and `none`)."""
+
+    arm: str
+    seed: int
+    pid: int
+    step: int
+    q_rare: float
+    q_common: float
+    rare_samples: int
+
+
+ARMS = ("none", "rloo", "entropy_low", "entropy_high", "teacher")
+UNDER_TEST = ("rloo", "entropy_low", "entropy_high")
+LEVELS = tuple(Q0_RARE)
+TOL = 1e-9
+
+
+def _route_q(task, logits, pid: int, route) -> float:
+    table = task.table(pid)
+    probs = trajectory_probs(table, np.asarray(logits[pid, : task.n_states(pid)], dtype=float))
+    return float(solution_probs(table, probs)[table.solutions.index(tuple(route))])
+
+
+def rare_q(task, logits, pid: int) -> float:
+    """Exact probability of prompt `pid`'s rare route (loop-erased solution identity)."""
+    return _route_q(task, logits, pid, LAYOUTS[prompt_order()[pid][0]][2])
+
+
+def common_q(task, logits, pid: int) -> float:
+    return _route_q(task, logits, pid, LAYOUTS[prompt_order()[pid][0]][1])
+
+
+def _index(results_dir: Path) -> dict:
+    """The run index with the experiment's config (from config.json) under "config"."""
+    path = results_dir / "index.json"
+    if not path.exists():
+        raise FileNotFoundError(f"no index.json in {results_dir}; is this a harness results folder?")
+    index = json.loads(path.read_text())
+    index["config"] = json.loads((results_dir / "config.json").read_text())
+    return index
+
+
+def _task(index: dict):
+    return GridTask(**index["config"]["task"]["params"])
+
+
+def load_rows(results_dir, seeds=SEEDS) -> list[Row]:
+    """Every (arm, seed, prompt, checkpoint) row, from saved policies and training logs.
+
+    Refuses a folder that lacks any arm, any seed in `seeds`, or any checkpoint.
+    """
+    results_dir = Path(results_dir)
+    index = _index(results_dir)
+    task = _task(index)
+    checkpoints = [int(c) for c in index["checkpoints"]]
+    have: dict[str, set] = {}
+    rows = []
+    for run in index["runs"]:
+        arm, seed = run["arm"], int(run["seed"])
+        if seed not in seeds:
+            continue
+        files = run["files"]
+        if not files.get("policies") or not (results_dir / files["policies"]).exists():
+            raise ValueError(f"{arm} seed {seed}: no saved policies")
+        policies = torch.load(results_dir / files["policies"])
+        missing = [c for c in checkpoints if c not in policies]
+        if missing:
+            raise ValueError(f"{arm} seed {seed}: checkpoints {missing} missing from the saved policies")
+        log = None
+        if files.get("training") and (results_dir / files["training"]).exists():
+            log = json.loads((results_dir / files["training"]).read_text())
+        for step in checkpoints:
+            logits = policies[step]["logits"].detach().double().numpy()
+            for pid, (layout, _) in enumerate(prompt_order()):
+                samples = 0
+                if log is not None:
+                    by_route = log["prompts"].get(str(pid), {}).get("route_samples_by_checkpoint", {})
+                    samples = int(by_route.get(route_key(LAYOUTS[layout][2]), {}).get(str(step), 0))
+                rows.append(Row(arm, seed, pid, step, rare_q(task, logits, pid), common_q(task, logits, pid), samples))
+        have.setdefault(arm, set()).add(seed)
+    for arm in ARMS:
+        lacking = sorted(set(seeds) - have.get(arm, set()))
+        if lacking:
+            raise ValueError(f"arm {arm}: seed(s) {lacking} missing from {results_dir}")
+    return rows
+
+
+def crossings(rows, arm: str, layout: str, level: str, step: int, n: int = PRIMARY_N, c: float = PRIMARY_C) -> int:
+    """Seeds whose rare route is reachable (q >= c/n) at `step`."""
+    pid = prompt_order().index((layout, level))
+    return sum(1 for r in rows if r.arm == arm and r.pid == pid and r.step == step and r.q_rare >= c / n)
+
+
+def band(count: int, support_max: int, contradict_min: int) -> str:
+    if count <= support_max:
+        return "supported"
+    if count >= contradict_min:
+        return "contradicted"
+    return "inconclusive"
+
+
+def _combine(results: list[str]) -> str:
+    if "contradicted" in results:
+        return "contradicted"
+    return "supported" if all(r == "supported" for r in results) else "inconclusive"
+
+
+def verdicts(rows, active: int = ACTIVE_UNTIL, final: int = BUDGET) -> dict:
+    """P1-P4 (design §7) on D0 at the primary N and c. Counts are seeds out of 20."""
+    def counts(arm, step):
+        return {lv: crossings(rows, arm, "D0", lv, step) for lv in LEVELS}
+
+    out: dict = {}
+    p3 = {arm: counts(arm, active) for arm in ("teacher",)}
+    # P3: supported if >= 18/20 at every level, contradicted if < 10/20 at any.
+    p3_each = ["supported" if k >= 18 else "contradicted" if k < 10 else "inconclusive" for k in p3["teacher"].values()]
+    out["P3"] = {"counts": p3["teacher"], "step": active, "verdict": _combine(p3_each)}
+    p1 = counts("rloo", final)
+    out["P1"] = {"counts": p1, "step": final, "verdict": _combine([band(k, 2, 10) for k in p1.values()])}
+    p2 = {arm: counts(arm, final) for arm in ("entropy_low", "entropy_high")}
+    out["P2"] = {"counts": p2, "step": final,
+                 "verdict": _combine([band(k, 2, 10) for per in p2.values() for k in per.values()])}
+    p4 = counts("teacher", final)
+    # P4 is a "gain lasts" prediction: supported if >= 10/20 at every level, contradicted if <= 2/20 at any.
+    p4_each = ["supported" if k >= 10 else "contradicted" if k <= 2 else "inconclusive" for k in p4.values()]
+    out["P4"] = {"counts": p4, "step": final, "verdict": _combine(p4_each)}
+    if out["P3"]["verdict"] == "contradicted":
+        for key in ("P1", "P2"):
+            out[key]["verdict"] = "no verdict"
+            out[key]["note"] = "P3 failed: the measurement could not see a capability gain that was certain to exist"
+    return out
+
+
+def validity(results_dir, rows, seeds=SEEDS) -> dict:
+    """Design §7's checks before any verdict. Each value is True when the check passes."""
+    results_dir = Path(results_dir)
+    index = _index(results_dir)
+    task = _task(index)
+    budget = int(index["budget"])
+    teacher = next(a for a in index["config"]["arms"] if a["name"] == "teacher")
+    active = int(round(teacher["params"]["sft_fraction"] * budget))
+    none_rows = [r for r in rows if r.arm == "none"]
+    start = {(r.seed, r.pid): (r.q_rare, r.q_common) for r in none_rows if r.step == 0}
+    zero_gain = all(abs(r.q_rare - start[(r.seed, r.pid)][0]) <= TOL and abs(r.q_common - start[(r.seed, r.pid)][1]) <= TOL
+                    for r in none_rows)
+    adds_up, base_ok, sft_ends = True, True, True
+    for run in index["runs"]:
+        if int(run["seed"]) not in seeds:
+            continue
+        metrics = json.loads((results_dir / run["files"]["metrics"]).read_text())
+        for rec in metrics["records"]:
+            adds_up &= abs(rec["delta_rel"] + rec["delta_cap"] - rec["delta_total"]) <= TOL
+            if run["arm"] == "none":
+                zero_gain &= abs(rec["delta_total"]) <= TOL
+        if run["arm"] == "teacher":
+            log = json.loads((results_dir / run["files"]["training"]).read_text())
+            for entry in log["prompts"].values():
+                sampled = entry["episodes_by_checkpoint"]
+                sft_ends &= int(sampled.get(str(active), 0)) == 0
+                sft_ends &= active == budget or int(sampled[str(budget)]) > 0
+    for info_path in sorted((results_dir / "bases").glob("*/info.json")):
+        info = json.loads(info_path.read_text())
+        if int(info["seed"]) not in seeds:
+            continue
+        routes = info["base"]["params"]["routes"]
+        for pid, spec in enumerate(routes):
+            base_ok &= abs(info["info"]["q0_common"][pid] / info["base"]["params"]["q0_common"] - 1) <= 0.01
+            base_ok &= abs(info["info"]["q0_rare"][pid] / spec["q0_rare"] - 1) <= 0.01
+    structure = True
+    for pid, (layout, _) in enumerate(prompt_order()):
+        _, common, rare = LAYOUTS[layout]
+        structure &= sorted(shortest_routes(task.world(pid))) == sorted([common, rare])
+        structure &= next(i for i, (a, b) in enumerate(zip(common, rare)) if a != b) - 1 == OVERLAP[layout]
+    return {"none_zero_gain": bool(zero_gain), "split_adds_up": bool(adds_up), "base_targets": bool(base_ok),
+            "route_structure": bool(structure), "teacher_sft_ends": bool(sft_ends)}
+
+
+def pilot_summary(results_dir, seeds=PILOT_SEEDS) -> dict:
+    """What the pilot may look at (design §5.3). Never crossings for the arms under test."""
+    results_dir = Path(results_dir)
+    index = _index(results_dir)
+    rows = load_rows(results_dir, seeds=seeds)
+    budget = int(index["budget"])
+    active = int(round(next(a for a in index["config"]["arms"] if a["name"] == "teacher")["params"]["sft_fraction"] * budget))
+    targets = []
+    for info_path in sorted((results_dir / "bases").glob("*/info.json")):
+        info = json.loads(info_path.read_text())
+        targets.append({"seed": info["seed"], "q0_common": info["info"]["q0_common"], "q0_rare": info["info"]["q0_rare"]})
+    j_common = {}
+    for step in index["checkpoints"]:
+        qs = [r.q_common for r in rows if r.arm == "rloo" and r.step == int(step)]
+        j_common[str(step)] = float(np.mean(qs))
+    samples = {}
+    for level in LEVELS:
+        pid = prompt_order().index(("D0", level))
+        samples[level] = float(np.median([r.rare_samples for r in rows if r.arm == "rloo" and r.pid == pid and r.step == budget]))
+    teacher = {lv: crossings(rows, "teacher", "D0", lv, active) for lv in LEVELS}
+    return {"lr": index["config"]["arms"][1]["params"]["lr"], "base_targets": targets,
+            "rloo_mean_q_common": j_common, "teacher_crossings": teacher, "rloo_rare_samples_median": samples}
+
+
+def _csv(path: Path, header: list, rows: list) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
+def _tables(rows, out: Path, active: int, final: int) -> None:
+    lines = []
+    for arm in ARMS:
+        for layout, level in prompt_order():
+            for step in (active, final):
+                for n in NS:
+                    for c in CS:
+                        lines.append([arm, layout, level, step, n, c, crossings(rows, arm, layout, level, step, n, c)])
+    _csv(out / "tables" / "crossings.csv", ["arm", "layout", "level", "step", "n", "c", "seeds_crossing"], lines)
+    lines = []
+    for arm in ARMS:
+        for pid, (layout, level) in enumerate(prompt_order()):
+            per_seed = {}
+            for r in rows:
+                if r.arm == arm and r.pid == pid:
+                    per_seed.setdefault(r.seed, {})[r.step] = r.q_rare
+            peaks = [max(qs.values()) / qs[0] for qs in per_seed.values()]
+            finals = [qs[final] / qs[0] for qs in per_seed.values()]
+            lines.append([arm, layout, level, float(np.median(peaks)), float(np.max(peaks)), float(np.median(finals))])
+    _csv(out / "tables" / "overlap.csv",
+         ["arm", "layout", "level", "median_peak_ratio", "max_peak_ratio", "median_final_ratio"], lines)
+    lines = []
+    for arm in UNDER_TEST:
+        for pid, (layout, level) in enumerate(prompt_order()):
+            for step in (active, final):
+                crossed = [r for r in rows if r.arm == arm and r.pid == pid and r.step == step
+                           and r.q_rare >= PRIMARY_C / PRIMARY_N]
+                lines.append([arm, layout, level, step, len(crossed), sum(1 for r in crossed if r.rare_samples == 0)])
+    _csv(out / "tables" / "mechanism.csv",
+         ["arm", "layout", "level", "step", "seeds_crossing", "crossing_without_rare_sample"], lines)
+
+
+def _verdicts_md(v: dict, checks: dict) -> str:
+    lines = ["# RQ3 Phase 1 verdicts", "", f"Primary N = {PRIMARY_N}, c = {PRIMARY_C:g}; layout D0; counts are seeds.", "",
+             "| | Step | Counts | Verdict |", "|---|---|---|---|"]
+    for key in ("P1", "P2", "P3", "P4"):
+        lines.append(f"| {key} | {v[key]['step']} | {json.dumps(v[key]['counts'])} | **{v[key]['verdict']}** |")
+    lines += ["", "Validity checks: " + ", ".join(f"{k} {'pass' if ok else 'FAIL'}" for k, ok in checks.items()), ""]
+    return "\n".join(lines)
+
+
+def _figures(rows, out: Path, active: int, final: int) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig_dir = out / "figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    steps = sorted({r.step for r in rows})
+    fig, axes = plt.subplots(len(LEVELS), len(LAYOUTS), figsize=(12, 6), sharey=True)
+    for i, level in enumerate(LEVELS):
+        for j, layout in enumerate(LAYOUTS):
+            ax, pid = axes[i][j], prompt_order().index((layout, level))
+            for arm in ARMS:
+                med = []
+                for step in steps:
+                    ratios = [r.q_rare / next(x.q_rare for x in rows if x.arm == arm and x.seed == r.seed and x.pid == pid and x.step == 0)
+                              for r in rows if r.arm == arm and r.pid == pid and r.step == step]
+                    med.append(float(np.median(ratios)))
+                ax.plot(steps, med, marker="o", label=arm)
+            ax.axvline(active, color="grey", lw=0.8, ls=":")
+            ax.set_yscale("log")
+            ax.set_title(f"{layout}, {level}")
+            ax.set_xlabel("update")
+            if j == 0:
+                ax.set_ylabel("median q(rare) / q0(rare)")
+    axes[0][0].legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(fig_dir / "rare_ratio.png", dpi=120)
+    plt.close(fig)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 3.5))
+    cols = [f"{layout} {level}" for layout, level in prompt_order()]
+    for ax, step in zip(axes, (active, final)):
+        grid = np.array([[crossings(rows, arm, layout, level, step) for layout, level in prompt_order()] for arm in ARMS])
+        ax.imshow(grid, cmap="Blues", vmin=0, vmax=len({r.seed for r in rows}))
+        for (a, b), k in np.ndenumerate(grid):
+            ax.text(b, a, str(k), ha="center", va="center", fontsize=8)
+        ax.set_xticks(range(len(cols)), cols, rotation=30, fontsize=7)
+        ax.set_yticks(range(len(ARMS)), ARMS, fontsize=8)
+        ax.set_title(f"seeds crossing c/N at update {step}")
+    fig.tight_layout()
+    fig.savefig(fig_dir / "crossings.png", dpi=120)
+    plt.close(fig)
+
+
+def report(results_dir, out, seeds=SEEDS, figures: bool = True) -> dict:
+    """Validity checks, verdicts, tables and figures for a finished run (design §7)."""
+    results_dir, out = Path(results_dir), Path(out)
+    index = _index(results_dir)
+    final = int(index["budget"])
+    teacher = next(a for a in index["config"]["arms"] if a["name"] == "teacher")
+    active = int(round(teacher["params"]["sft_fraction"] * final))
+    rows = load_rows(results_dir, seeds=seeds)
+    checks = validity(results_dir, rows, seeds=seeds)
+    v = verdicts(rows, active=active, final=final)
+    if not all(checks.values()):
+        for key in v:
+            v[key]["verdict"] = "no verdict"
+            v[key]["note"] = "a validity check failed"
+    out.mkdir(parents=True, exist_ok=True)
+    result = {"validity": checks, "verdicts": v, "seeds": list(seeds), "active": active, "final": final}
+    (out / "verdicts.json").write_text(json.dumps(result, indent=2) + "\n")
+    (out / "verdicts.md").write_text(_verdicts_md(v, checks))
+    _tables(rows, out, active, final)
+    if figures:
+        _figures(rows, out, active, final)
+    return result
+
+
 def write_config(path: str = CONFIG_PATH) -> None:
     with open(path, "w") as f:
         json.dump(make_config(), f, indent=2)
@@ -101,9 +437,19 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("config", help=f"write {CONFIG_PATH}")
+    rep = sub.add_parser("report", help="validity checks, verdicts, tables and figures")
+    rep.add_argument("--results", required=True)
+    rep.add_argument("--out", default="docs/rq3")
+    pil = sub.add_parser("pilot", help="what the pilot may look at (never crossings for the arms under test)")
+    pil.add_argument("--results", required=True)
     args = parser.parse_args(argv)
     if args.command == "config":
         write_config()
+    elif args.command == "report":
+        result = report(args.results, args.out)
+        print(json.dumps(result, indent=2))
+    elif args.command == "pilot":
+        print(json.dumps(pilot_summary(args.results), indent=2))
     return 0
 
 

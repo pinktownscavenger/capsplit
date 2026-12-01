@@ -301,3 +301,115 @@ def test_sft_then_rl_passes_new_rl_params():
                               rl={"group": 4, "lr": 0.1, "log_routes": True, "entropy_until": 1})
     trainer.train(policy, task, 4, 0, [0], [2, 4], lambda *args, **kwargs: None)
     assert "route_samples_by_checkpoint" in trainer.training_log()["prompts"]["0"]
+
+
+# ---------------------------------------------------------------- Task 6: analysis and verdicts
+
+from capsplit.engine import solution_probs, trajectory_probs  # noqa: E402
+from rq3_phase1 import Row, band, crossings, load_rows, pilot_summary, rare_q, report, verdicts  # noqa: E402
+
+
+def test_rare_q_matches_solution_probs():
+    task = GridTask(**rq3_phase1.make_config()["task"]["params"])
+    policy, _ = BASES.create("grid_rare_route", **rq3_phase1.make_config()["base"]["params"]).build(task, seed=5)
+    logits = policy.logits.detach().numpy()
+    for pid, (layout, _) in enumerate(rq3_phase1.prompt_order()):
+        table = task.table(pid)
+        probs = trajectory_probs(table, policy.state_logits(task, pid))
+        want = solution_probs(table, probs)[table.solutions.index(LAYOUTS[layout][2])]
+        assert rare_q(task, logits, pid) == pytest.approx(float(want), rel=1e-12)
+
+
+def test_band_edges():
+    assert band(2, 2, 10) == "supported"
+    assert band(10, 2, 10) == "contradicted"
+    assert band(5, 2, 10) == "inconclusive"
+
+
+def rows_for(counts: dict, step: int, q0: float = 1e-4) -> list:
+    """Synthetic rows: counts[(arm, layout, level)] = seeds (of 20) whose rare q crosses 1/64 at `step`."""
+    rows = []
+    for (arm, layout, level), k in counts.items():
+        pid = rq3_phase1.prompt_order().index((layout, level))
+        for seed in range(20):
+            rows.append(Row(arm, seed, pid, 0, q0, 0.2, 0))
+            rows.append(Row(arm, seed, pid, step, 0.5 if seed < k else q0, 0.2, 0))
+    return rows
+
+
+def synthetic(teacher_200: int, rloo_400: int = 0) -> list:
+    rows = []
+    for level in ("unseen", "seen"):
+        rows += rows_for({("teacher", "D0", level): teacher_200}, 200)
+        rows += rows_for({("teacher", "D0", level): 15}, 400)
+        rows += rows_for({("rloo", "D0", level): rloo_400}, 400)
+        for arm in ("entropy_low", "entropy_high"):
+            rows += rows_for({(arm, "D0", level): 0}, 400)
+    return rows
+
+
+def test_verdicts_supported_case():
+    v = verdicts(synthetic(teacher_200=20))
+    assert v["P3"]["verdict"] == "supported"
+    assert v["P1"]["verdict"] == "supported" and v["P2"]["verdict"] == "supported"
+    assert v["P4"]["verdict"] == "supported"
+    assert v["P1"]["counts"] == {"unseen": 0, "seen": 0}
+
+
+def test_verdicts_contradiction_case():
+    assert verdicts(synthetic(teacher_200=20, rloo_400=12))["P1"]["verdict"] == "contradicted"
+
+
+def test_p3_failure_voids_p1_p2():
+    v = verdicts(synthetic(teacher_200=5))
+    assert v["P3"]["verdict"] == "contradicted"
+    assert v["P1"]["verdict"] == "no verdict" and v["P2"]["verdict"] == "no verdict"
+
+
+def test_crossings_counts_seeds():
+    rows = rows_for({("rloo", "D2", "seen"): 7}, 400)
+    assert crossings(rows, "rloo", "D2", "seen", 400) == 7
+    assert crossings(rows, "rloo", "D2", "seen", 400, n=16, c=0.5) == 7
+
+
+@pytest.fixture(scope="module")
+def tiny_run(tmp_path_factory):
+    from capsplit.harness.runner import run_experiment
+
+    out = tmp_path_factory.mktemp("rq3")
+    path = out / "tiny.json"
+    path.write_text(json.dumps(rq3_phase1.make_config(seeds=[0, 1], name="tiny", budget=4, checkpoints=[0, 2, 4])))
+    run_experiment(str(path), out_root=str(out))
+    return out / "tiny"
+
+
+def test_load_rows_reads_every_checkpoint(tiny_run):
+    rows = load_rows(tiny_run, seeds=(0, 1))
+    assert len(rows) == 5 * 2 * 6 * 3  # arms x seeds x prompts x checkpoints
+    assert {r.arm for r in rows} == {"none", "rloo", "entropy_low", "entropy_high", "teacher"}
+
+
+def test_load_rows_refuses_missing_seed(tiny_run):
+    with pytest.raises(ValueError, match="seed"):
+        load_rows(tiny_run, seeds=(0, 1, 2))
+
+
+def test_pilot_output_has_no_rloo_crossings(tiny_run):
+    summary = pilot_summary(tiny_run, seeds=(0, 1))
+    text = json.dumps(summary)
+    assert "teacher_crossings" in summary
+    assert set(summary["teacher_crossings"]) == {"unseen", "seen"}
+    for arm in ("rloo", "entropy_low", "entropy_high"):
+        assert f'"{arm}_crossings"' not in text
+    assert set(summary["rloo_rare_samples_median"]) == {"unseen", "seen"}
+
+
+def test_report_end_to_end_on_tiny_run(tiny_run, tmp_path):
+    out = tmp_path / "rq3"
+    result = report(tiny_run, out, seeds=(0, 1), figures=False)
+    assert (out / "verdicts.json").exists() and (out / "verdicts.md").exists()
+    assert (out / "tables" / "crossings.csv").exists() and (out / "tables" / "overlap.csv").exists()
+    assert (out / "tables" / "mechanism.csv").exists()
+    checks = result["validity"]
+    assert checks["none_zero_gain"] and checks["split_adds_up"] and checks["base_targets"]
+    assert checks["route_structure"] and checks["teacher_sft_ends"]
