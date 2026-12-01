@@ -46,6 +46,9 @@ As of 2026-11-30. The final report is not written yet.
   5×5 grid, 3 layouts, 5 arms, 20 seeds. P1–P4 all supported: plain RL and an entropy bonus
   gave no lasting capability gain, while teacher data did. Plain RL rarely sampled the rare
   route, which makes P1 a weak test. Results in [docs/rq3-phase1.md](docs/rq3-phase1.md).
+- **One-command figures.** `scripts/make_figures.sh` rebuilds all 43 committed figures from
+  committed files and checks them against the committed PNGs (Munashe,
+  [#10](https://github.com/pinktownscavenger/capsplit/issues/10)); see "Figures" below.
 - **RQ4, pass@k misdiagnosis.** Pre-registered and run in both phases, with SRR/NDR scores;
   results in [docs/rq4-passk.md](docs/rq4-passk.md).
 - **Label rule decided.** H12/H39 is the primary 2×2 label and D2 is reported alongside it
@@ -64,8 +67,6 @@ As of 2026-11-30. The final report is not written yet.
   `experiments/pilot_rq1.py` must record the H12 label as well as D2 first (review finding M1).
 - **RQ2 training dynamics across algorithms** (exact PG, REINFORCE, Q-learning) and the
   4×4 and 6×6 worlds. Not run; RQ3 Phase 1 covers one algorithm (RLOO) on one size.
-- **One command that regenerates every report figure** from a fresh clone (Munashe,
-  [#10](https://github.com/pinktownscavenger/capsplit/issues/10)).
 - **The final report**, covering RQ1 to RQ4.
 
 The pilot report is kept as the record of the pilot and is not updated.
