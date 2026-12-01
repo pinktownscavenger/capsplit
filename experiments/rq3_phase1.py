@@ -269,10 +269,12 @@ def validity(results_dir, rows, seeds=SEEDS) -> dict:
                 sampled = entry["episodes_by_checkpoint"]
                 sft_ends &= int(sampled.get(str(active), 0)) == 0
                 sft_ends &= active == budget or int(sampled[str(budget)]) > 0
-    for info_path in sorted((results_dir / "bases").glob("*/info.json")):
-        info = json.loads(info_path.read_text())
-        if int(info["seed"]) not in seeds:
+    base_paths = {results_dir / run["base"] / "info.json" for run in index["runs"] if int(run["seed"]) in seeds}
+    for info_path in sorted(base_paths):
+        if not info_path.exists():
+            base_ok = False
             continue
+        info = json.loads(info_path.read_text())
         routes = info["base"]["params"]["routes"]
         for pid, spec in enumerate(routes):
             base_ok &= abs(info["info"]["q0_common"][pid] / info["base"]["params"]["q0_common"] - 1) <= 0.01
@@ -350,6 +352,33 @@ def _tables(rows, out: Path, active: int, final: int) -> None:
          ["arm", "layout", "level", "step", "seeds_crossing", "crossing_without_rare_sample"], lines)
 
 
+def _split_table(results_dir: Path, out: Path, seeds) -> None:
+    """Mean Δcap/Δrel/ΔJ and label counts (H12/H39 primary, D2 beside it) per arm, checkpoint and
+    group at the primary N and c (pre-registration §3, "reported with no verdict")."""
+    index = _index(results_dir)
+    acc: dict = {}
+    for run in index["runs"]:
+        if int(run["seed"]) not in seeds:
+            continue
+        for rec in json.loads((results_dir / run["files"]["metrics"]).read_text())["records"]:
+            if rec["n"] != PRIMARY_N or rec["c"] != PRIMARY_C:
+                continue
+            acc.setdefault((run["arm"], int(rec["step"]), rec["group"]), []).append(rec)
+    lines = []
+    for (arm, step, group), recs in sorted(acc.items(), key=lambda kv: (ARMS.index(kv[0][0]), kv[0][1], kv[0][2])):
+        def tally(key):
+            counts: dict = {}
+            for rec in recs:
+                label = rec["label"] if key == "label" else rec["extra"]["d2_label"]
+                counts[label] = counts.get(label, 0) + 1
+            return "; ".join(f"{k} {v}" for k, v in sorted(counts.items()))
+        lines.append([arm, step, group, len(recs)] + [float(np.mean([rec[k] for rec in recs]))
+                                                      for k in ("delta_cap", "delta_rel", "delta_total")]
+                     + [tally("label"), tally("d2")])
+    _csv(out / "tables" / "split.csv", ["arm", "step", "group", "seeds", "mean_delta_cap", "mean_delta_rel",
+                                        "mean_delta_total", "labels", "d2_labels"], lines)
+
+
 def _verdicts_md(v: dict, checks: dict) -> str:
     lines = ["# RQ3 Phase 1 verdicts", "", f"Primary N = {PRIMARY_N}, c = {PRIMARY_C:g}; layout D0; counts are seeds.", "",
              "| | Step | Counts | Verdict |", "|---|---|---|---|"]
@@ -411,6 +440,9 @@ def report(results_dir, out, seeds=SEEDS, figures: bool = True) -> dict:
     final = int(index["budget"])
     teacher = next(a for a in index["config"]["arms"] if a["name"] == "teacher")
     active = int(round(teacher["params"]["sft_fraction"] * final))
+    missing = [step for step in (active, final) if step not in [int(c) for c in index["checkpoints"]]]
+    if missing:
+        raise ValueError(f"verdict steps {missing} are not checkpoints of {results_dir}")
     rows = load_rows(results_dir, seeds=seeds)
     checks = validity(results_dir, rows, seeds=seeds)
     v = verdicts(rows, active=active, final=final)
@@ -423,6 +455,7 @@ def report(results_dir, out, seeds=SEEDS, figures: bool = True) -> dict:
     (out / "verdicts.json").write_text(json.dumps(result, indent=2) + "\n")
     (out / "verdicts.md").write_text(_verdicts_md(v, checks))
     _tables(rows, out, active, final)
+    _split_table(results_dir, out, seeds)
     if figures:
         _figures(rows, out, active, final)
     return result

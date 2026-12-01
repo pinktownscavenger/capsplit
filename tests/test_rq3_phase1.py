@@ -413,3 +413,39 @@ def test_report_end_to_end_on_tiny_run(tiny_run, tmp_path):
     checks = result["validity"]
     assert checks["none_zero_gain"] and checks["split_adds_up"] and checks["base_targets"]
     assert checks["route_structure"] and checks["teacher_sft_ends"]
+
+
+# ---------------------------------------------------------------- final review fixes
+
+import shutil  # noqa: E402
+
+from rq3_phase1 import validity  # noqa: E402
+
+
+def test_validity_fails_when_base_info_is_missing(tiny_run, tmp_path):
+    copy = tmp_path / "run"
+    shutil.copytree(tiny_run, copy)
+    shutil.rmtree(copy / "bases")
+    rows = load_rows(copy, seeds=(0, 1))
+    assert validity(copy, rows, seeds=(0, 1))["base_targets"] is False
+
+
+def test_report_refuses_when_verdict_steps_are_not_checkpoints(tiny_run, tmp_path):
+    copy = tmp_path / "run"
+    shutil.copytree(tiny_run, copy)
+    index = json.loads((copy / "index.json").read_text())
+    index["checkpoints"] = [0, 4]  # drops update 2, where the tiny run's interventions stop
+    (copy / "index.json").write_text(json.dumps(index))
+    with pytest.raises(ValueError, match="checkpoint"):
+        report(copy, tmp_path / "out", seeds=(0, 1), figures=False)
+
+
+def test_report_writes_split_table_with_d2_label(tiny_run, tmp_path):
+    report(tiny_run, tmp_path / "out", seeds=(0, 1), figures=False)
+    import csv as _csv
+
+    with open(tmp_path / "out" / "tables" / "split.csv") as f:
+        rows = list(_csv.DictReader(f))
+    assert {"arm", "step", "group", "mean_delta_cap", "mean_delta_rel", "mean_delta_total", "labels", "d2_labels"} <= set(rows[0])
+    assert {int(r["step"]) for r in rows} == {0, 2, 4}
+    assert {r["arm"] for r in rows} == set(rq3_phase1.ARMS)

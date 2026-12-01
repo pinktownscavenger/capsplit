@@ -2,10 +2,12 @@
 
 Results of the pre-registered RQ3 Phase 1 experiment. The pre-registration is `docs/rq3-phase1-preregistration.md` (git tag `rq3p1-prereg-frozen`), and the design is `docs/rq3-phase1-design.md`. All 100 runs used commit `90dc87c` (the tag) with a clean tree, as every run manifest records.
 
-**Where the numbers come from.** The verdicts, crossing counts, overlap ratios and mechanism counts come from the generated files in `docs/rq3/` (`verdicts.md`, `tables/*.csv`, `figures/`), written by `experiments/rq3_phase1.py report`. These numbers in §3 and §4 come from ad-hoc reads of the same rows (`load_rows`) and the metrics files, not from the report command:
+**Where the numbers come from.** The verdicts, crossing counts, overlap ratios and mechanism counts come from the generated files in `docs/rq3/` (`verdicts.md`, `tables/*.csv`, `figures/`), written by `experiments/rq3_phase1.py report`. These numbers in §2–§5 come from ad-hoc reads of the same rows (`load_rows`), not from the report command:
 - the realised rare-sample counts;
 - the mean q(common);
-- the mean Δcap/Δrel and the labels.
+- the fold-lift ranges at update 200.
+
+The Δcap/Δrel means and label counts come from `tables/split.csv`.
 
 Every count behind the P1–P4 verdicts was re-derived independently from the saved policies (§6).
 
@@ -44,9 +46,9 @@ Counts are seeds (of 20) whose rare route is reachable (q ≥ 1/64), on layout D
 ![Seeds crossing c/N at updates 200 and 400](rq3/figures/crossings.png)
 
 **P1 is a weak test, and this is the main limitation.**
-- Plain RL makes the common route dominant within about 25 updates (mean q(common) 0.975 by update 200), and on D0 the rare route's probability falls 250–450-fold by update 400 (median).
+- Plain RL quickly makes the common route dominant (mean q(common) 0.62 at update 25 and 0.975 at update 200), and on D0 the rare route's probability falls 250–450-fold by update 400 (median).
 - On D0, 14 of 20 seeds at the "seen" level, and 20 of 20 at "unseen", never sampled the rare route at all in 12,800 episodes.
-- So for most seeds, "no capability gain" follows from never seeing the route. The 6 D0 "seen" seeds that did sample it (and 12 each on D2 and D4) still never crossed.
+- So for most seeds, "no capability gain" follows from never seeing the route. The seeds that did sample it still never crossed: 6 on D0 at "seen", 12 each on D2 and D4 at "seen", and 3 on D4 at "unseen".
 - The pilot rule raised the targets only to the first level giving a median of 1 sample (pre-registration §4). A larger q₀ would test P1 harder.
 
 ## 3. What the entropy bonus does
@@ -73,7 +75,7 @@ No arm under test crossed on the overlapping layouts at update 400, except the o
 
 ## 5. Teacher data, and a label caveat
 
-Teacher data lifts the rare route 1,400–14,000-fold by update 200 in every seed and layout, and it stays there. After the SFT phase, the rare route is the policy's main route (mean q(common) 0.018 at 200 and 0.001 at 400), so RL reinforces it instead of the common one.
+Teacher data lifts the rare route about 1,250–12,000-fold by update 200 in every seed and layout. It keeps rising, to about 1,430–14,350-fold by update 400. After the SFT phase, the rare route is the policy's main route (mean q(common) 0.018 at 200 and 0.001 at 400), so RL reinforces it instead of the common one.
 
 Under the primary H12/H39 label, every teacher unit is **compounded sharpening**, not **capability**. Beyond reach holds: a route that was unreachable becomes reachable. Beyond temperature doesn't: sharpening the base also reaches J ≈ 1 through the common route. The temperature axis compares success rates, not which route succeeds, so it can't tell "a different route" from "the same success rate". P3 and P4 are about crossing, which is exactly the beyond-reach event, so the verdicts are unaffected. But a reader of the 2×2 label alone would miss this.
 
@@ -84,6 +86,13 @@ Under the primary H12/H39 label, every teacher unit is **compounded sharpening**
 | `entropy_high` | | 0.024 | 0.736 | 0.760 | 17 pure, 3 compounded sharpening |
 | `teacher` | | 0.988 | −0.199 | 0.789 | 20 compounded sharpening |
 
+`tables/split.csv` gives Δcap, Δrel and labels for every arm, checkpoint and group, with the D2 label beside H12, as the pre-registration lists. The two labels agree in every row except four:
+- At update 200, one λ = 0.1 unit is compounded sharpening under H12 but pure sharpening under D2 (groups `all` and `seen`).
+- At update 25, the teacher's "unseen" units are compounded under H12 in 20 seeds but in only 6 under D2.
+- At update 25, on D2 "unseen", the counts are 12 against 11.
+
+Both are early, small-Δcap cases. At update 400 the two labels agree on every row.
+
 ## 6. Independent check
 
 A separate agent recomputed the crossing counts from the saved policies with its own code. Its code numbers states by hand and multiplies the 8 per-step softmax probabilities along each route, importing nothing from `experiments/rq3_phase1.py` or the library.
@@ -93,7 +102,7 @@ A separate agent recomputed the crossing counts from the saved policies with its
 - **Stored metrics.** For seed 0 at update 400, Δrel + Δcap = ΔJ holds on the stored records.
 - **Untrained arm.** The `none` arm's logits are bit-identical to step 0 at every saved step, for all 20 seeds.
 
-It did not check the N = 16 and c ∈ {0.5, 2} counts.
+It did not check the N = 16 and c ∈ {0.5, 2} counts. It also did not recompute Δcap itself, although the plan (Task 8, step 3) asked for one Δcap per arm. The Δcap numbers in §3 and §5 rest on the library's split, checked here only for Δrel + Δcap = ΔJ.
 
 ## 7. Limitations and deviations
 
@@ -114,4 +123,4 @@ python -m capsplit.harness run configs/rq3_grid.json --out results --workers 8  
 python experiments/rq3_phase1.py report --results results/rq3_grid --out docs/rq3
 ```
 
-`results/published/rq3_phase1/` holds the index, config, manifests, base info, training logs and saved policies (2.8 MB). The metrics files (84 MB) are left out; the run command regenerates them. If the package isn't importable after `pip install -e` (Python 3.14 skips `.pth` files that macOS marks hidden), prefix the commands with `PYTHONPATH=src`.
+`results/published/rq3_phase1/` holds the index, config, manifests, base info, training logs and the 100 saved policy files, all committed (2.8 MB; `.gitignore` makes an exception to its `*.pt` rule for this folder). The metrics files (84 MB) are left out; the run command regenerates them. If the package isn't importable after `pip install -e` (Python 3.14 skips `.pth` files that macOS marks hidden), prefix the commands with `PYTHONPATH=src`.

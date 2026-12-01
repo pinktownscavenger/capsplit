@@ -132,6 +132,7 @@ Decisions for `experiments/rq3_phase1.py` (design: `docs/rq3-phase1-design.md`; 
 | RQ3P1-2 | Pilot | q₀(rare) targets raised ×3 from the design's 2.3e-5 / 2.3e-4 to 6.9e-5 / 6.9e-4 | Design §5.3 rule: at the design targets the median realised rare-route samples under `rloo` on D0 was 0 at every lr; at ×3 (lr 0.03) it is 1. ×9 and ×27 were also run as part of the check (median 1 and 9) and are disclosed in the pre-registration |
 | RQ3P1-3 | T5 | `sft_then_rl` accepts `entropy_until` and `log_routes` in its `rl` params | Its own allowlist rejected them; needed for the teacher arm's route counts |
 | RQ3P1-4 | T6 | P1/P2 get "no verdict" only when P3 is contradicted; an inconclusive P3 is shown but doesn't void them | The design says "if P3 fails" |
+| RQ3P1-5 | Final review | After the main run, three reporting fixes, with no rerun and the verdict files unchanged: `report` writes `tables/split.csv` (per-checkpoint Δcap/Δrel and H12 and D2 labels, a pre-registered item that had been missing); the base-target check reads each run's own base and fails if one is missing (before, it passed when none were found); `report` refuses if the verdict steps aren't checkpoints. The saved policies are now committed under `results/published/rq3_phase1/` | Found by the whole-branch review. None changes a count or verdict; regenerating gave byte-identical verdicts and crossing, overlap and mechanism tables |
 
 ## Team decisions for the final report
 
