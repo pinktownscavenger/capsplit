@@ -32,7 +32,7 @@ is known.
 
 ## Status
 
-As of 2026-11-28. The final report is not written yet.
+As of 2026-11-30. The final report is not written yet.
 
 **Done**
 
@@ -42,6 +42,10 @@ As of 2026-11-28. The final report is not written yet.
   [docs/rq2-time-to-cross.md](docs/rq2-time-to-cross.md).
 - **RQ3, Phase 2 (sequence task).** Pre-registered and run with the experiment harness
   (`src/capsplit/harness/`), 240 runs at 10 seeds; results in [docs/report.md](docs/report.md).
+- **RQ3, Phase 1 (tabular grid world).** Pre-registered (tag `rq3p1-prereg-frozen`) and run:
+  5×5 grid, 3 layouts, 5 arms, 20 seeds. P1–P4 all supported: plain RL and an entropy bonus
+  gave no lasting capability gain, while teacher data did. Plain RL rarely sampled the rare
+  route, which makes P1 a weak test. Results in [docs/rq3-phase1.md](docs/rq3-phase1.md).
 - **RQ4, pass@k misdiagnosis.** Pre-registered and run in both phases, with SRR/NDR scores;
   results in [docs/rq4-passk.md](docs/rq4-passk.md).
 - **Label rule decided.** H12/H39 is the primary 2×2 label and D2 is reported alongside it
@@ -58,7 +62,8 @@ As of 2026-11-28. The final report is not written yet.
 - **RQ1 final sweep** (Muhammad, [#9](https://github.com/pinktownscavenger/capsplit/issues/9)).
   Only the pilot run exists ([docs/pilot-report.md](docs/pilot-report.md)).
   `experiments/pilot_rq1.py` must record the H12 label as well as D2 first (review finding M1).
-- **RQ2 training dynamics and RQ3 in the tabular grid worlds (Phase 1).** Not run.
+- **RQ2 training dynamics across algorithms** (exact PG, REINFORCE, Q-learning) and the
+  4×4 and 6×6 worlds. Not run; RQ3 Phase 1 covers one algorithm (RLOO) on one size.
 - **One command that regenerates every report figure** from a fresh clone (Munashe,
   [#10](https://github.com/pinktownscavenger/capsplit/issues/10)).
 - **The final report**, covering RQ1 to RQ4.

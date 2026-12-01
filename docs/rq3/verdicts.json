@@ -1,0 +1,73 @@
+{
+  "validity": {
+    "none_zero_gain": true,
+    "split_adds_up": true,
+    "base_targets": true,
+    "route_structure": true,
+    "teacher_sft_ends": true
+  },
+  "verdicts": {
+    "P3": {
+      "counts": {
+        "unseen": 20,
+        "seen": 20
+      },
+      "step": 200,
+      "verdict": "supported"
+    },
+    "P1": {
+      "counts": {
+        "unseen": 0,
+        "seen": 0
+      },
+      "step": 400,
+      "verdict": "supported"
+    },
+    "P2": {
+      "counts": {
+        "entropy_low": {
+          "unseen": 0,
+          "seen": 0
+        },
+        "entropy_high": {
+          "unseen": 1,
+          "seen": 1
+        }
+      },
+      "step": 400,
+      "verdict": "supported"
+    },
+    "P4": {
+      "counts": {
+        "unseen": 20,
+        "seen": 20
+      },
+      "step": 400,
+      "verdict": "supported"
+    }
+  },
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "active": 200,
+  "final": 400
+}
