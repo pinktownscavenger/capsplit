@@ -452,3 +452,57 @@ def test_report_writes_split_table_with_d2_label(tiny_run, tmp_path):
     assert {"arm", "step", "group", "mean_delta_cap", "mean_delta_rel", "mean_delta_total", "labels", "d2_labels"} <= set(rows[0])
     assert {int(r["step"]) for r in rows} == {0, 2, 4}
     assert {r["arm"] for r in rows} == set(rq3_phase1.ARMS)
+
+
+# ---------------------------------------------------------------- deferred review minors
+
+def test_rare_route_that_rejoins_the_common_route_raises():
+    common = ((0, 0), (0, 1), (1, 1), (1, 2), (2, 2), (2, 3), (3, 3), (3, 4), (4, 4))
+    rare = ((0, 0), (1, 0), (1, 1), (1, 2), (2, 2), (2, 3), (3, 3), (3, 4), (4, 4))  # rejoins at (1, 1)
+    task = GridTask(n=5, H=8, variants=[{"start": [0, 0], "goal": [4, 4], "split": "train"}])
+    routes = [{"common": route_cells(common), "rare": route_cells(rare), "q0_rare": 1e-4}]
+    with pytest.raises(ValueError, match="rejoin"):
+        BASES.create("grid_rare_route", routes=routes).build(task, seed=0)
+
+
+def test_load_rows_refuses_an_rl_run_without_route_counts(tiny_run, tmp_path):
+    copy = tmp_path / "run"
+    shutil.copytree(tiny_run, copy)
+    index = json.loads((copy / "index.json").read_text())
+    run = next(r for r in index["runs"] if r["arm"] == "rloo")
+    path = copy / run["files"]["training"]
+    log = json.loads(path.read_text())
+    for entry in log["prompts"].values():
+        entry.pop("route_samples_by_checkpoint")
+    path.write_text(json.dumps(log))
+    with pytest.raises(ValueError, match="route"):
+        load_rows(copy, seeds=(0, 1))
+
+
+def test_load_rows_refuses_a_missing_checkpoint(tiny_run, tmp_path):
+    copy = tmp_path / "run"
+    shutil.copytree(tiny_run, copy)
+    index = json.loads((copy / "index.json").read_text())
+    run = next(r for r in index["runs"] if r["arm"] == "rloo")
+    policies = torch.load(copy / run["files"]["policies"])
+    del policies[2]
+    torch.save(policies, copy / run["files"]["policies"])
+    with pytest.raises(ValueError, match="checkpoints"):
+        load_rows(copy, seeds=(0, 1))
+
+
+def sft_rl_params_after(rl: dict) -> torch.Tensor:
+    task, base = make("D0", 2.3e-4)
+    policy, _ = base.build(task, seed=0)
+    TRAINERS.create("sft_then_rl", sft_fraction=0.5, sft={"lr": 0.1, "only_tags": None}, rl={"group": 4, "lr": 0.1, **rl}).train(
+        policy, task, 4, 0, [0], [], lambda *args, **kwargs: None
+    )
+    return policy.logits.detach().clone()
+
+
+def test_entropy_until_counts_rl_phase_updates_inside_sft_then_rl():
+    # Budget 4, SFT for updates 1-2, RL for 3-4. entropy_until=2 counts the RL phase's own
+    # updates (1, 2), so the bonus stays on for the whole RL phase.
+    on = sft_rl_params_after({"entropy_coef": 0.1})
+    assert torch.equal(sft_rl_params_after({"entropy_coef": 0.1, "entropy_until": 2}), on)
+    assert not torch.equal(sft_rl_params_after({"entropy_coef": 0.0}), on)

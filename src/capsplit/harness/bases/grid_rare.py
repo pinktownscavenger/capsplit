@@ -1,7 +1,8 @@
 """Calibrated grid base (`grid_rare_route`) for RQ3 Phase 1 (docs/rq3-phase1-design.md §5.2).
 
 Each prompt names a *common* and a *rare* shortest route. They may share their first moves and
-then use disjoint cells. Per prompt and seed the base:
+then use disjoint cells; a rare route that rejoins the common route with a shared move after the
+split is refused. Per prompt and seed the base:
 
 1. starts from Gaussian noise on all logits, std `sigma`, seeded by (seed, prompt id);
 2. adds a bonus theta_c to the common route's action at each of its cells, bisected so that
@@ -35,7 +36,7 @@ from ..tasks.grid import GridTask, shortest_routes
 _PARAMS = {"routes", "q0_common", "sigma"}
 _BRACKET_COMMON = (0.0, 20.0)
 _BRACKET_RARE = (-20.0, 20.0)
-_REL_TOL = 1e-3
+_LOG_TOL = 1e-3  # absolute tolerance on log q, about 0.1% relative
 
 
 def _moves(index: dict, route: Sequence[tuple]) -> list[tuple[int, int]]:
@@ -68,7 +69,7 @@ def _bisect(logits: np.ndarray, bonus_at: Sequence[tuple[int, int]], route: Sequ
     for _ in range(200):
         mid = 0.5 * (lo + hi)
         value = log_q(mid)
-        if abs(value - goal) < _REL_TOL:
+        if abs(value - goal) < _LOG_TOL:
             return mid
         lo, hi = (mid, hi) if value < goal else (lo, mid)
     return 0.5 * (lo + hi)
@@ -116,6 +117,10 @@ class GridRareRouteBase(BaseRecipe):
             for s, a in common_moves:
                 local[s, a] += theta_c
             own = rare_moves[split + 1:]  # moves made from the rare route's own cells
+            shared = set(own) & set(common_moves)
+            if shared:
+                raise ValueError(f"{where}: the rare route rejoins the common route after the split "
+                                 f"(shared moves at states {sorted(s for s, _ in shared)}); theta_r would move q0(common)")
             theta_r = _bisect(local, own, rare_moves, float(spec["q0_rare"]), _BRACKET_RARE, f"{where}: rare route")
             for s, a in own:
                 local[s, a] += theta_r

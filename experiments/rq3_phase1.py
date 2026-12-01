@@ -180,12 +180,16 @@ def load_rows(results_dir, seeds=SEEDS) -> list[Row]:
         log = None
         if files.get("training") and (results_dir / files["training"]).exists():
             log = json.loads((results_dir / files["training"]).read_text())
+        if arm != "none":  # the mechanism table needs every trained arm's route counts
+            entries = [] if log is None else [log["prompts"].get(str(pid), {}) for pid in range(len(prompt_order()))]
+            if log is None or any("route_samples_by_checkpoint" not in e for e in entries):
+                raise ValueError(f"{arm} seed {seed}: training log lacks per-route counts (log_routes off?)")
         for step in checkpoints:
             logits = policies[step]["logits"].detach().double().numpy()
             for pid, (layout, _) in enumerate(prompt_order()):
                 samples = 0
-                if log is not None:
-                    by_route = log["prompts"].get(str(pid), {}).get("route_samples_by_checkpoint", {})
+                if log is not None and arm != "none":
+                    by_route = log["prompts"][str(pid)]["route_samples_by_checkpoint"]
                     samples = int(by_route.get(route_key(LAYOUTS[layout][2]), {}).get(str(step), 0))
                 rows.append(Row(arm, seed, pid, step, rare_q(task, logits, pid), common_q(task, logits, pid), samples))
         have.setdefault(arm, set()).add(seed)
@@ -308,7 +312,8 @@ def pilot_summary(results_dir, seeds=PILOT_SEEDS) -> dict:
         pid = prompt_order().index(("D0", level))
         samples[level] = float(np.median([r.rare_samples for r in rows if r.arm == "rloo" and r.pid == pid and r.step == budget]))
     teacher = {lv: crossings(rows, "teacher", "D0", lv, active) for lv in LEVELS}
-    return {"lr": index["config"]["arms"][1]["params"]["lr"], "base_targets": targets,
+    rloo = next(a for a in index["config"]["arms"] if a["name"] == "rloo")
+    return {"lr": rloo["params"]["lr"], "base_targets": targets,
             "rloo_mean_q_common": j_common, "teacher_crossings": teacher, "rloo_rare_samples_median": samples}
 
 

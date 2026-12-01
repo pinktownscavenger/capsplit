@@ -79,12 +79,16 @@ Teacher data lifts the rare route about 1,250–12,000-fold by update 200 in eve
 
 Under the primary H12/H39 label, every teacher unit is **compounded sharpening**, not **capability**. Beyond reach holds: a route that was unreachable becomes reachable. Beyond temperature doesn't: sharpening the base also reaches J ≈ 1 through the common route. The temperature axis compares success rates, not which route succeeds, so it can't tell "a different route" from "the same success rate". P3 and P4 are about crossing, which is exactly the beyond-reach event, so the verdicts are unaffected. But a reader of the 2×2 label alone would miss this.
 
-| Arm | Update 400, group `all` | Mean Δcap | Mean Δrel | Mean ΔJ | Labels (20 seeds) |
-|---|---|---|---|---|---|
-| `rloo` | | −0.0004 | 0.791 | 0.790 | 20 pure sharpening |
-| `entropy_low` | | −0.0004 | 0.791 | 0.790 | 20 pure sharpening |
-| `entropy_high` | | 0.024 | 0.736 | 0.760 | 17 pure, 3 compounded sharpening |
-| `teacher` | | 0.988 | −0.199 | 0.789 | 20 compounded sharpening |
+At update 400, group `all`:
+
+| Arm | Mean Δcap | Mean Δrel | Mean ΔJ | Labels (20 seeds) |
+|---|---|---|---|---|
+| `rloo` | −0.0004 | 0.791 | 0.790 | 20 pure sharpening |
+| `entropy_low` | −0.0004 | 0.791 | 0.790 | 20 pure sharpening |
+| `entropy_high` | 0.024 | 0.736 | 0.760 | 17 pure, 3 compounded sharpening |
+| `teacher` | 0.988 | −0.199 | 0.789 | 20 compounded sharpening |
+
+**Temperature frontier at its boundary.** In every arm, the β search for the temperature frontier ends at its upper limit, β = 8 (`boundary_hit` is set on all 200 records at updates 200 and 400, group `all`). The base's most likely route is correct, so sharpening it as far as the grid allows maximises J, as in Phase 2 (`docs/pilot-report.md`, D3). The frontier is therefore a lower bound. A larger β could only raise it, which makes "beyond temperature" even less likely. No label above would change.
 
 `tables/split.csv` gives Δcap, Δrel and labels for every arm, checkpoint and group, with the D2 label beside H12, as the pre-registration lists. The two labels agree in every row except four:
 - At update 200, one λ = 0.1 unit is compounded sharpening under H12 but pure sharpening under D2 (groups `all` and `seen`).
