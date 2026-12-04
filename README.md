@@ -38,6 +38,8 @@ As of 2026-11-30. The final report is not written yet.
 
 - **Proofs.** [docs/proofs.md](docs/proofs.md) is frozen at tag `proofs-frozen`. A teammate
   re-derived sections 1 to 6; section 7 (time to cross) was checked and signed off by Bilal.
+- **RQ1, planted ground truth.** Pre-registered (tag `rq1-frozen`) and run on three grid sizes;
+  results in [docs/rq1-planted.md](docs/rq1-planted.md).
 - **RQ2, time to cross.** Pre-registered and run; results in
   [docs/rq2-time-to-cross.md](docs/rq2-time-to-cross.md).
 - **RQ3, Phase 2 (sequence task).** Pre-registered and run with the experiment harness
@@ -62,9 +64,6 @@ As of 2026-11-30. The final report is not written yet.
 
 **Still to do**
 
-- **RQ1 final sweep** (Muhammad, [#9](https://github.com/pinktownscavenger/capsplit/issues/9)).
-  Only the pilot run exists ([docs/pilot-report.md](docs/pilot-report.md)).
-  `experiments/pilot_rq1.py` must record the H12 label as well as D2 first (review finding M1).
 - **RQ2 training dynamics across algorithms** (exact PG, REINFORCE, Q-learning) and the
   4×4 and 6×6 worlds. Not run; RQ3 Phase 1 covers one algorithm (RLOO) on one size.
 - **The final report**, covering RQ1 to RQ4.
@@ -160,6 +159,9 @@ The run commands are in [docs/rq2-time-to-cross.md](docs/rq2-time-to-cross.md) a
 | `docs/rq4-passk-design.md` | RQ4 design |
 | `docs/rq4-preregistration.md` | Frozen RQ4 rule settings and decision rules |
 | `docs/rq4-passk.md` | RQ4 results |
+| `experiments/rq1_sweep.py` | RQ1 final planted sweep (`run`, `report`) |
+| `docs/rq1-preregistration.md` | Frozen RQ1 predictions and decision rules |
+| `docs/rq1-planted.md` | RQ1 results |
 
 ## Workflow
 
